@@ -4,6 +4,7 @@
 upload_attachments = "Приложите документы(до 3 штук)."
 absence_created = "Заявка успешно создана и принята на рассмотрение. \nНомер заявки #%d"
 select_type = "Выберите тип пропуска"
+absences_list = "Список заявок на одобрение пропуска.\nВыберите заявку для получения детальной информации:"
 
 # Errors
 error_default = "❌ Не удалось обработать запрос. Повторите запрос позже."
@@ -11,8 +12,35 @@ server_unavailable = "Сервис недоступен 🖥️🔌❌. Повт
 attachments_required = "Вы забыли отправить документы 🤷‍♂️\nПожалуйста, приложите фото или сканы необходимых документов."
 absence_type_required = "Укажите корректный тип пропуска."
 absence_not_found = "Заявка не найдена 🤷‍♂️."
+invalid_dates = "Дата начала не может быть позднее даты окончания."
 
 
 # Successful responses
 empty_approved_absences = "У вас нет одобренных пропусков."
 empty_absences = "Заявки на получение пропуска не найдены."
+
+# Enums
+medical = "Прием у врача"
+sick = "По болезни"
+business_trip = "Командировка"
+study = "Универю деятельность"
+another = "Другое"
+
+absence_id = "Номер заявки"
+absence_type = "Тип"
+absence_dates = "Даты"
+absence_status = "Статус"
+absence_created_at = "Создана"
+absence_related_to = "Связана с заявкой"
+incorrect_id = "Неверный идентификатор заявки"
+
+absence_type_sick = "Пропуск по болезни"
+absence_type_medical = "Прием у врача"
+absence_type_business_trip = "Командировка"
+absence_type_study = "Университетская деятельность"
+absence_type_another = "Другая"
+
+absence_status_pending = "На рассмотрении"
+absence_status_approved = "Одобрена"
+absence_status_rejected = "Отклонена"
+absence_status_recalled = "Отозвана"

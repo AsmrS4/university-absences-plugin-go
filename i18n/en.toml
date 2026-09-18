@@ -4,6 +4,7 @@
 upload_attachments = "Attach documents (up to 3)."
 absence_created = "The absence request has been successfully created. \nThe id of an application is #%d."
 select_type = "Select absence type"
+absences_list = "List of pass approval requests.\nSelect a request to view detailed information:"
 
 # Errors
 error_default = "❌ An error occurred. Please try again."
@@ -11,7 +12,34 @@ server_unavailable = "Service is unavailable 🖥️🔌❌. Please try again la
 attachments_required = "You forgot to send the documents 🤷‍♂️\nPlease attach photos or scans of the required documents."
 absence_type_required = "Specify the correct type of absence application."
 absence_not_found = "Application not found 🤷‍♂️."
+invalid_dates = "The start date cannot be later than the end date."
 
 # Successful responses
 empty_approved_absences = "You do not have any approved absence applications."
 empty_absences = "No absence applications found."
+
+# Enums
+medical = "Medical appointment"
+sick = "Due to illness"
+business_trip = "Business trip"
+study = "University activity"
+another = "Another"
+
+absence_id = "Request ID"
+absence_type = "Type"
+absence_dates = "Dates"
+absence_status = "Status"
+absence_created_at = "Created at"
+absence_related_to = "Related to request"
+incorrect_id = "Invalid absence ID"
+
+absence_type_sick = "Due to illness"
+absence_type_medical = "Medical appointment"
+absence_type_business_trip = "Business trip"
+absence_type_study = "University activity"
+absence_type_another = "Another"
+
+absence_status_pending = "Pending"
+absence_status_approved = "Approved"
+absence_status_rejected = "Rejected"
+absence_status_recalled = "Recalled"
