@@ -1,0 +1,7 @@
+# University absence plugin — English translations
+
+# Errors
+error_default = "❌ An error occurred. Please try again."
+server_unavailable = "Service is unavailable. Please try again later."
+
+# Successful responses

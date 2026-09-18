@@ -1,0 +1,7 @@
+# University absence plugin — Russian translations
+
+# Errors
+error_default = "❌ Не удалось обработать запрос. Повторите запрос позже."
+server_unavailable = "Сервис недоступен. Повторите запрос позже."
+
+# Successful responses
