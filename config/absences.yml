@@ -1,0 +1,175 @@
+types:
+    - id: sick
+      display_name:
+          ru: Пропуск по болезни
+          en: Due to illness
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала болезни в следующем формате {гггг.мм.дд}',
+                    en: 'Write illness start date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату  окончания болезни в следующем формате {гггг.мм.дд}',
+                    en: 'Write illness end date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 2
+
+    - id: medical
+      display_name:
+          ru: Прием у врача
+          en: Medical appointment
+      fields:
+          - name: date
+            label:
+                {
+                    ru: 'Укажите дату приема следующем формате {гггг.мм.дд}',
+                    en: 'Write illness start date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date
+          - field: comment
+      requires_attachments: true
+      max_attachments: 2
+
+    - id: business_trip
+      display_name:
+          ru: Командировка
+          en: Business trip
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала(отсутствия) в следующем формате {гггг.мм.дд}',
+                    en: 'Write absence start date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату  окончания(выхода) в следующем формате {гггг.мм.дд}',
+                    en: 'Write absence end date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3
+
+    - id: study
+      display_name:
+          ru: Университетская деятельность
+          en: University activity
+      fields:
+          - name: duration_type
+            label: { ru: 'Выберите длительность отсутствия:', en: 'Select absence duration:' }
+            type: select
+            required: true
+            options:
+                - value: single_day
+                  label: { ru: 'В пределах одного дня', en: 'Within one day' }
+                - value: multi_day
+                  label: { ru: 'Несколько дней', en: 'Several days' }
+          - name: date
+            label:
+                {
+                    ru: 'Укажите дату отсутствия {гггг.мм.дд}:',
+                    en: 'Write absence date {yyyy.mm.dd}:',
+                }
+            type: text
+            required: true
+          - name: date_from
+            label: { ru: 'Укажите дату начала {гггг.мм.дд}:', en: 'Write start date {yyyy.mm.dd}:' }
+            type: text
+            required: true
+          - name: date_to
+            label:
+                { ru: 'Укажите дату окончания {гггг.мм.дд}:', en: 'Write end date {yyyy.mm.dd}:' }
+            type: text
+            required: true
+          - name: comment
+            label: { ru: 'Укажите причину:', en: 'Enter a reason:' }
+            type: text
+            required: true
+      steps:
+          - field: duration_type
+          - branch:
+                on: duration_type
+                cases:
+                    - value: single_day
+                      steps:
+                          - field: date
+                    - value: multi_day
+                      steps:
+                          - field: date_from
+                          - field: date_to
+                    - default: true
+                      steps:
+                          - field: date_from
+                          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3
+
+    - id: another
+      display_name:
+          ru: Другая
+          en: Another
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала(отсутствия) в следующем формате {гггг.мм.дд}',
+                    en: 'Write absence start date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату  окончания(выхода) в следующем формате {гггг.мм.дд}',
+                    en: 'Write absence end date {yyyy.mm.dd}',
+                }
+            required: true
+          - name: comment
+            label: { ru: 'Укажите причину', en: 'Enter a absence reason' }
+            required: true
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3

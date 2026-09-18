@@ -1,6 +1,8 @@
 package models
 
-import "absence-plugin/internal/enums"
+import (
+	"absence-plugin/internal/enums"
+)
 
 type Absence struct {
 	ID              int64               `db:"id" json:"id"`
@@ -23,4 +25,26 @@ type AbsenceAttachment struct {
 	FileType      string `db:"file_type" json:"file_type"`
 	StorageURL    string `db:"storage_url" json:"storage_url"`
 	UploadedAt    string `db:"uploaded_at" json:"uploaded_at"`
+}
+
+type AbsenceType struct {
+	ID             string
+	Name           string
+	MaxAttachments int
+}
+
+type CreateAbsenceRequest struct {
+	StudentID   int64
+	AbsenceType string
+	DateFrom    string
+	DateTo      string
+	Comment     string
+	Files       []*File
+}
+
+type File struct {
+	ID       string `json:"file_id"`
+	Name     string `json:"file_name"`
+	MIMEType string `json:"file_type"`
+	FileType string `json:"mime_type"`
 }
