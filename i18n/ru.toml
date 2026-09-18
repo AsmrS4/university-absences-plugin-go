@@ -1,7 +1,18 @@
 # University absence plugin — Russian translations
 
+# UI
+upload_attachments = "Приложите документы(до 3 штук)."
+absence_created = "Заявка успешно создана и принята на рассмотрение. \nНомер заявки #%d"
+select_type = "Выберите тип пропуска"
+
 # Errors
 error_default = "❌ Не удалось обработать запрос. Повторите запрос позже."
-server_unavailable = "Сервис недоступен. Повторите запрос позже."
+server_unavailable = "Сервис недоступен 🖥️🔌❌. Повторите запрос позже."
+attachments_required = "Вы забыли отправить документы 🤷‍♂️\nПожалуйста, приложите фото или сканы необходимых документов."
+absence_type_required = "Укажите корректный тип пропуска."
+absence_not_found = "Заявка не найдена 🤷‍♂️."
+
 
 # Successful responses
+empty_approved_absences = "У вас нет одобренных пропусков."
+empty_absences = "Заявки на получение пропуска не найдены."

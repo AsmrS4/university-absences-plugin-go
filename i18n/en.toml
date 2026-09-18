@@ -1,7 +1,17 @@
 # University absence plugin — English translations
 
+# UI
+upload_attachments = "Attach documents (up to 3)."
+absence_created = "The absence request has been successfully created. \nThe id of an application is #%d."
+select_type = "Select absence type"
+
 # Errors
 error_default = "❌ An error occurred. Please try again."
-server_unavailable = "Service is unavailable. Please try again later."
+server_unavailable = "Service is unavailable 🖥️🔌❌. Please try again later."
+attachments_required = "You forgot to send the documents 🤷‍♂️\nPlease attach photos or scans of the required documents."
+absence_type_required = "Specify the correct type of absence application."
+absence_not_found = "Application not found 🤷‍♂️."
 
 # Successful responses
+empty_approved_absences = "You do not have any approved absence applications."
+empty_absences = "No absence applications found."

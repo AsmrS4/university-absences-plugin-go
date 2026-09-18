@@ -7,16 +7,18 @@ types:
           - name: date_from
             label:
                 {
-                    ru: 'Укажите дату начала болезни в следующем формате {гггг.мм.дд}',
-                    en: 'Write illness start date {yyyy.mm.dd}',
+                    ru: 'Укажите дату начала болезни в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness start date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: date_to
             label:
                 {
-                    ru: 'Укажите дату  окончания болезни в следующем формате {гггг.мм.дд}',
-                    en: 'Write illness end date {yyyy.mm.dd}',
+                    ru: 'Укажите дату окончания болезни в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness end date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
             label:
@@ -40,9 +42,10 @@ types:
           - name: date
             label:
                 {
-                    ru: 'Укажите дату приема следующем формате {гггг.мм.дд}',
-                    en: 'Write illness start date {yyyy.mm.dd}',
+                    ru: 'Укажите дату приема в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness start date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
             label:
@@ -65,16 +68,18 @@ types:
           - name: date_from
             label:
                 {
-                    ru: 'Укажите дату начала(отсутствия) в следующем формате {гггг.мм.дд}',
-                    en: 'Write absence start date {yyyy.mm.dd}',
+                    ru: 'Укажите дату начала(отсутствия) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence start date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: date_to
             label:
                 {
-                    ru: 'Укажите дату  окончания(выхода) в следующем формате {гггг.мм.дд}',
-                    en: 'Write absence end date {yyyy.mm.dd}',
+                    ru: 'Укажите дату окончания(выхода) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence end date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
             label:
@@ -95,52 +100,21 @@ types:
           ru: Университетская деятельность
           en: University activity
       fields:
-          - name: duration_type
-            label: { ru: 'Выберите длительность отсутствия:', en: 'Select absence duration:' }
-            type: select
-            required: true
-            options:
-                - value: single_day
-                  label: { ru: 'В пределах одного дня', en: 'Within one day' }
-                - value: multi_day
-                  label: { ru: 'Несколько дней', en: 'Several days' }
           - name: date
             label:
                 {
-                    ru: 'Укажите дату отсутствия {гггг.мм.дд}:',
-                    en: 'Write absence date {yyyy.mm.dd}:',
+                    ru: 'Укажите дату отсутствия {дд.мм.гггг}:',
+                    en: 'Write absence date {dd.mm.yyyy}:',
                 }
             type: text
-            required: true
-          - name: date_from
-            label: { ru: 'Укажите дату начала {гггг.мм.дд}:', en: 'Write start date {yyyy.mm.dd}:' }
-            type: text
-            required: true
-          - name: date_to
-            label:
-                { ru: 'Укажите дату окончания {гггг.мм.дд}:', en: 'Write end date {yyyy.mm.dd}:' }
-            type: text
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
             label: { ru: 'Укажите причину:', en: 'Enter a reason:' }
             type: text
             required: true
       steps:
-          - field: duration_type
-          - branch:
-                on: duration_type
-                cases:
-                    - value: single_day
-                      steps:
-                          - field: date
-                    - value: multi_day
-                      steps:
-                          - field: date_from
-                          - field: date_to
-                    - default: true
-                      steps:
-                          - field: date_from
-                          - field: date_to
+          - field: date
           - field: comment
       requires_attachments: true
       max_attachments: 3
@@ -153,16 +127,18 @@ types:
           - name: date_from
             label:
                 {
-                    ru: 'Укажите дату начала(отсутствия) в следующем формате {гггг.мм.дд}',
-                    en: 'Write absence start date {yyyy.mm.dd}',
+                    ru: 'Укажите дату начала(отсутствия) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence start date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: date_to
             label:
                 {
-                    ru: 'Укажите дату  окончания(выхода) в следующем формате {гггг.мм.дд}',
-                    en: 'Write absence end date {yyyy.mm.dd}',
+                    ru: 'Укажите дату окончания(выхода) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence end date {dd.mm.yyyy}',
                 }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
             label: { ru: 'Укажите причину', en: 'Enter a absence reason' }

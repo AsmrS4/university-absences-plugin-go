@@ -11,6 +11,7 @@ type FieldConfig struct {
 	Name     string            `yaml:"name"`
 	Label    map[string]string `yaml:"label"`
 	Type     string            `yaml:"type"`
+	Pattern  string            `yaml:"pattern"`
 	Required bool              `yaml:"required"`
 	Options  []FieldOption     `yaml:"options,omitempty"`
 }
