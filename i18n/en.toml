@@ -1,18 +1,20 @@
 # University absence plugin — English translations
 
 # UI
-upload_attachments = "Attach documents (up to 3)."
+upload_attachments = "Attach documents (photo or scan) (up to 3 files)."
 absence_created = "The absence request has been successfully created. \nThe id of an application is #%d."
 select_type = "Select absence type"
 absences_list = "List of pass approval requests.\nSelect a request to view detailed information:"
 
 # Errors
-error_default = "❌ An error occurred. Please try again."
+error_default = "An error occurred ❌. Please try again."
 server_unavailable = "Service is unavailable 🖥️🔌❌. Please try again later."
-attachments_required = "You forgot to send the documents 🤷‍♂️\nPlease attach photos or scans of the required documents."
+attachments_required = "File upload error 📤❌\n\nNo documents are attached.\n\nPlease attach photos or scans of the required documents."
 absence_type_required = "Specify the correct type of absence application."
 absence_not_found = "Application not found 🤷‍♂️."
-invalid_dates = "The start date cannot be later than the end date."
+invalid_dates = "You entered invalid dates 📅❌\n\nThe pass start date cannot be later than the end date.\n\nPlease check the entered data and try creating the request again."
+failed_save_files = "File upload error 📤❌\n\nUnable to process the attached files; please try creating the request again."
+files_attachments_count = "More than 3 files received ⚠️\n\nThe request creation process has been stopped."
 
 # Successful responses
 empty_approved_absences = "You do not have any approved absence applications."
