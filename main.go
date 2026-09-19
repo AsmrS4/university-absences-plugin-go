@@ -7,7 +7,9 @@ import (
 	"absence-plugin/internal/utils"
 	"database/sql"
 	"embed"
+	"fmt"
 	"log"
+	"strconv"
 	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
@@ -71,8 +73,8 @@ func main() {
 
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
-		Name:    "Табель учета пропусков.",
-		Version: "1.0.12",
+		Name:    "Табель учета пропусков",
+		Version: "1.0.28",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -83,13 +85,13 @@ func main() {
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
 			create_absence(),
+			get_absences(),
 		},
 	})
 }
 
 func create_absence() wasmplugin.Trigger {
 	var nodes []wasmplugin.Node
-
 	nodes = append(nodes,
 		wasmplugin.NewStep("absence_type").
 			LocalizedText(cat.L("select_type"), wasmplugin.StylePlain).
@@ -151,12 +153,67 @@ func create_absence() wasmplugin.Trigger {
 		Name: "create_absence",
 		Type: wasmplugin.TriggerMessenger,
 		Descriptions: map[string]string{
-			"ru": "Создать заявку на получение пропуска",
-			"en": "Apply for an absence application",
+			"ru": "Получить пропуск",
+			"en": "Get absence application",
 		},
 		Nodes: nodes,
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			studentHandler.CreateAbsenceRequest(ctx)
+			return nil
+		},
+	}
+}
+
+func get_absences() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "get_absences",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Мои заявки",
+			"en": "My absences",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("absence_id").
+				LocalizedText(cat.L("absences_list"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					absences, err := studentHandler.GetAbsenceRequests(cbCtx)
+					if err != nil || len(absences) == 0 {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("empty_absences")[cbCtx.Locale], "empty"),
+						}
+					}
+					opts := make([]wasmplugin.Option, len(absences))
+
+					for i, absence := range absences {
+						dateRange, _ := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
+						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
+					}
+					return opts
+				}),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceID := ctx.Param("absence_id")
+			if absenceID == "" || absenceID == "empty" {
+				ctx.Reply(wasmplugin.NewMessage(cat.Tr(ctx.Locale())("empty_absences")))
+				return nil
+			}
+			return studentHandler.GetDetails(ctx)
+		},
+	}
+}
+
+func get_approved_absences() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "get_requests",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Одобренные заявки",
+			"en": "Approved absences",
+		},
+		Nodes: []wasmplugin.Node{},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+
 			return nil
 		},
 	}

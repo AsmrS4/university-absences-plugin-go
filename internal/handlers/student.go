@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"absence-plugin/internal/exceptions"
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/usecases"
 	"absence-plugin/internal/utils"
 	"fmt"
+	"strconv"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
@@ -27,14 +29,13 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 	h.service.SaveOrUpdateStudent(ctx)
 
 	if absence == "" {
-		ctx.Reply(wasmplugin.NewMessage(tr("absence_type_required")))
+		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
 		return nil
 	}
 
 	abs, ok := h.registry[absence]
 	if ok && abs.RequiresAttachments && !ctx.HasFiles() {
-		tr := h.cat.Tr(ctx.Locale())
-		ctx.Reply(wasmplugin.NewMessage(tr("attachments_required")))
+		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
 		return nil
 	}
 
@@ -42,6 +43,17 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 
 	dateFrom := ctx.Param(prefix + "date_from")
 	dateTo := ctx.Param(prefix + "date_to")
+
+	if dateFrom != "" && dateTo != "" {
+		res, err := utils.CompareDates(dateFrom, dateTo)
+		if err != nil {
+			exceptions.LogError(ctx, err)
+		}
+		if !res {
+			exceptions.HandleError(ctx, h.cat, nil, "invalid_dates")
+			return nil
+		}
+	}
 
 	if dateFrom == "" && dateTo == "" {
 		singleDate := ctx.Param(prefix + "date")
@@ -51,26 +63,13 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		}
 	}
 
-	var files []*models.File
-	if ctx.HasFiles() {
-		for _, f := range ctx.Files() {
-			data, err := ctx.FileReadAll(f.ID)
-			if err != nil {
-				ctx.LogError(fmt.Sprintf("failed to read file %s: %v", f.Name, err))
-				continue
-			}
-			stored, err := ctx.FileStore(f.Name, f.MIMEType, f.FileType, data)
-			if err != nil {
-				ctx.LogError(fmt.Sprintf("failed to store file %s: %v", f.Name, err))
-				continue
-			}
-			files = append(files, &models.File{
-				ID:       stored.ID,
-				Name:     stored.Name,
-				MIMEType: stored.MIMEType,
-				FileType: stored.FileType,
-			})
-		}
+	dateFrom, _ = utils.ConvertDate(dateFrom)
+	dateTo, _ = utils.ConvertDate(dateTo)
+
+	files, err := h.processFiles(ctx)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
+		return nil
 	}
 
 	id, err := h.service.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
@@ -83,26 +82,21 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 	})
 
 	if err != nil {
-		ctx.LogError(fmt.Sprintf("failed to save absence request: %v", err))
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
+		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
 		return nil
 	}
 
 	ctx.Reply(wasmplugin.NewMessage(fmt.Sprintf(tr("absence_created"), id)))
-	ctx.Log(fmt.Sprintf("absence request %d created by user %d", id, studentID))
 	return nil
 }
 
-func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) error {
-	return nil
-}
-
-func (h *StudentHandler) EditAbsenceRequest(ctx *wasmplugin.EventContext) error {
-	return nil
-}
-
-func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.EventContext) error {
-	return nil
+func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
+	absences, err := h.service.GetAbsences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return absences, nil
 }
 
 func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.EventContext) error {
@@ -110,9 +104,99 @@ func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.EventContext) error
 }
 
 func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
+	absenceID := ctx.Param("absence_id")
+
+	ID, err := strconv.ParseInt(absenceID, 10, 64)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
+		return nil
+	}
+
+	absence, err := h.service.GetAbsenceDetails(ID)
+
+	if err != nil {
+		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		return nil
+	}
+	if absence == nil {
+		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		return nil
+	}
+
+	msg := h.buildMsg(absence, ctx)
+	ctx.Reply(wasmplugin.NewMessage(msg))
+	return nil
+}
+
+func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) error {
 	return nil
 }
 
 func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 	return nil
+}
+
+func (h *StudentHandler) buildMsg(absence *models.Absence, ctx *wasmplugin.EventContext) string {
+	tr := h.cat.Tr(ctx.Locale())
+	dateRange, err := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+	if err != nil {
+		exceptions.LogError(ctx, err)
+		dateRange = absence.DateFrom + " - " + absence.DateTo
+	}
+
+	typeName := tr("absence_type_" + absence.Type)
+	statusName := tr("absence_status_" + string(absence.Status))
+
+	createTime, err := utils.FormatDateRange(absence.CreateTime, absence.CreateTime)
+	if err != nil {
+		exceptions.LogError(ctx, err)
+		createTime = "-"
+	}
+
+	msg := fmt.Sprintf(
+		"%s: %d\n%s: %s\n%s: %s\n%s: %s\n%s: %s",
+		tr("absence_id"), absence.ID,
+		tr("absence_type"), typeName,
+		tr("absence_dates"), dateRange,
+		tr("absence_status"), statusName,
+		tr("absence_created_at"), createTime,
+	)
+
+	if absence.RelatedTo != 0 {
+		msg += fmt.Sprintf("\n%s: %d", tr("absence_related_to"), absence.RelatedTo)
+	}
+
+	return msg
+}
+
+func (h *StudentHandler) processFiles(ctx *wasmplugin.EventContext) ([]*models.File, error) {
+	var files []*models.File
+	if !ctx.HasFiles() {
+		return nil, fmt.Errorf("attachments_required")
+	}
+	if ctx.HasFiles() && len(ctx.Files()) > 3 {
+		return nil, fmt.Errorf("files_attachments_count")
+	}
+	for _, f := range ctx.Files() {
+		data, err := ctx.FileReadAll(f.ID)
+		if err != nil {
+			exceptions.LogError(ctx, err)
+			continue
+		}
+		stored, err := ctx.FileStore(f.Name, f.MIMEType, f.FileType, data)
+		if err != nil {
+			exceptions.LogError(ctx, err)
+			continue
+		}
+		files = append(files, &models.File{
+			ID:       stored.ID,
+			Name:     stored.Name,
+			MIMEType: stored.MIMEType,
+			FileType: stored.FileType,
+		})
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("failed_save_files")
+	}
+	return files, nil
 }

@@ -3,6 +3,7 @@ package persistence
 import (
 	"absence-plugin/internal/models"
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -43,4 +44,73 @@ func (r *AbsenceRepo) SaveAbsenceAttachmentsTx(tx *sql.Tx, absenceID int64, atta
 		}
 	}
 	return nil
+}
+
+func (r *AbsenceRepo) FindByID(ID int64) (*models.Absence, error) {
+	var a models.Absence
+	err := r.db.QueryRow(`
+		SELECT id, student_id, application_type, date_from, date_to,
+		       COALESCE(related_to, 0) as related_to, application_status,
+		       COALESCE(rejection_reason, '') as rejection_reason, create_time
+		FROM absences
+		WHERE id = $1
+	`, ID).Scan(
+		&a.ID,
+		&a.StudentID,
+		&a.Type,
+		&a.DateFrom,
+		&a.DateTo,
+		&a.RelatedTo,
+		&a.Status,
+		&a.RejectionReason,
+		&a.CreateTime,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("find absence by id: %w", err)
+	}
+	return &a, nil
+}
+
+func (r *AbsenceRepo) FindAbsencesByStudent(studentID int64) ([]*models.Absence, error) {
+	rows, err := r.db.Query(`
+		SELECT id, student_id, application_type, date_from, date_to,
+		       COALESCE(related_to, 0) as related_to, application_status,
+		       COALESCE(rejection_reason, '') as rejection_reason, create_time
+		FROM absences
+		WHERE student_id = $1 AND application_status = 'pending'
+		ORDER BY create_time DESC
+	`, studentID)
+	if err != nil {
+		return nil, fmt.Errorf("query absences: %w", err)
+	}
+	defer rows.Close()
+
+	var absences []*models.Absence
+	for rows.Next() {
+		var a models.Absence
+		err := rows.Scan(
+			&a.ID,
+			&a.StudentID,
+			&a.Type,
+			&a.DateFrom,
+			&a.DateTo,
+			&a.RelatedTo,
+			&a.Status,
+			&a.RejectionReason,
+			&a.CreateTime,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan absence: %w", err)
+		}
+		absences = append(absences, &a)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration: %w", err)
+	}
+
+	return absences, nil
 }

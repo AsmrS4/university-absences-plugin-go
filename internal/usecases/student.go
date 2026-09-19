@@ -2,10 +2,10 @@ package usecases
 
 import (
 	"absence-plugin/internal/enums"
+	"absence-plugin/internal/exceptions"
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
 	"database/sql"
-	"fmt"
 	"time"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
@@ -83,7 +83,7 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 	_, err = uc.userRepo.SaveOrUpdateUser(user, positions)
 
 	if err != nil {
-		ctx.LogError(fmt.Sprintf("Save user failed: %+v", err.Error()))
+		exceptions.LogError(ctx, err)
 		return nil
 	}
 	return nil
@@ -120,7 +120,7 @@ func (uc *StudentUseCases) SaveAbsenceRequest(ctx *wasmplugin.EventContext, req 
 		for i, f := range req.Files {
 			url, err := ctx.FileURL(f.ID)
 			if err != nil {
-				ctx.LogError(fmt.Sprintf("failed to get file URL for %s: %v", f.ID, err))
+				exceptions.LogError(ctx, err)
 			}
 			attachments[i] = models.AbsenceAttachment{
 				ApplicationID: absenceID,
@@ -142,4 +142,24 @@ func (uc *StudentUseCases) SaveAbsenceRequest(ctx *wasmplugin.EventContext, req 
 	}
 
 	return absenceID, nil
+}
+
+func (uc *StudentUseCases) GetAbsences(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
+	studentID := ctx.UserID
+	absences, err := uc.repo.FindAbsencesByStudent(studentID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return absences, nil
+
+}
+
+func (uc *StudentUseCases) GetAbsenceDetails(id int64) (*models.Absence, error) {
+	absence, err := uc.repo.FindByID(id)
+	if err != nil {
+		return nil, err
+	}
+	return absence, nil
 }
