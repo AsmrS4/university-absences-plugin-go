@@ -2,9 +2,11 @@
 
 # UI
 upload_attachments = "Attach documents (photo or scan) (up to 3 files)."
-absence_created = "The absence request has been successfully created. \nThe id of an application is #%d."
+absence_created = "Your request has been successfully created and submitted for review ➡️. \n\nRequest number #%d \n\nYou can track the current status in the \"My sent applications\" section. You will receive a notification in the chat if the status changes."
 select_type = "Select absence type"
-absences_list = "List of pass approval requests.\nSelect a request to view detailed information:"
+absences_list = "List of pass approval requests 📝⌛.\n\nSelect a request to view detailed information:"
+absences_approved_list = "List of approved passes 📝✅.\n\nSelect a request to view detailed information:"
+absence_title = "Detailed information regarding the request to be excused from class(es)🔎:"
 
 # Errors
 error_default = "An error occurred ❌. Please try again."
@@ -18,7 +20,7 @@ files_attachments_count = "More than 3 files received ⚠️\n\nThe request crea
 
 # Successful responses
 empty_approved_absences = "You do not have any approved absence applications."
-empty_absences = "No absence applications found."
+empty_absences = "List is empty [Back]"
 
 # Enums
 medical = "Medical appointment"
