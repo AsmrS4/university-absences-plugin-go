@@ -153,7 +153,17 @@ func (uc *StudentUseCases) GetAbsences(ctx *wasmplugin.CallbackContext) ([]*mode
 	}
 
 	return absences, nil
+}
 
+func (uc *StudentUseCases) GetApproved(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
+	studentID := ctx.UserID
+	absences, err := uc.repo.FindApprovedAbsencesByStudent(studentID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return absences, nil
 }
 
 func (uc *StudentUseCases) GetAbsenceDetails(id int64) (*models.Absence, error) {

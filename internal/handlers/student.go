@@ -99,8 +99,12 @@ func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]
 	return absences, nil
 }
 
-func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.EventContext) error {
-	return nil
+func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
+	absences, err := h.service.GetApproved(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return absences, nil
 }
 
 func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
@@ -154,7 +158,8 @@ func (h *StudentHandler) buildMsg(absence *models.Absence, ctx *wasmplugin.Event
 	}
 
 	msg := fmt.Sprintf(
-		"%s: %d\n%s: %s\n%s: %s\n%s: %s\n%s: %s",
+		"%s\n\n%s: %d\n%s: %s\n%s: %s\n%s: %s\n%s: %s",
+		tr("absence_title"),
 		tr("absence_id"), absence.ID,
 		tr("absence_type"), typeName,
 		tr("absence_dates"), dateRange,

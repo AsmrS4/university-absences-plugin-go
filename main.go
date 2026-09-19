@@ -74,7 +74,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.0.28",
+		Version: "1.1.3",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -84,8 +84,10 @@ func main() {
 		},
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
-			create_absence(),
 			get_absences(),
+			get_approved_absences(),
+			recall_absence(),
+			create_absence(),
 		},
 	})
 }
@@ -153,8 +155,8 @@ func create_absence() wasmplugin.Trigger {
 		Name: "create_absence",
 		Type: wasmplugin.TriggerMessenger,
 		Descriptions: map[string]string{
-			"ru": "Получить пропуск",
-			"en": "Get absence application",
+			"ru": "Запросить пропуск",
+			"en": "Request to miss class(es)",
 		},
 		Nodes: nodes,
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -169,8 +171,8 @@ func get_absences() wasmplugin.Trigger {
 		Name: "get_absences",
 		Type: wasmplugin.TriggerMessenger,
 		Descriptions: map[string]string{
-			"ru": "Мои заявки",
-			"en": "My absences",
+			"ru": "Отправленные заявки",
+			"en": "My sent applications",
 		},
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("absence_id").
@@ -195,7 +197,6 @@ func get_absences() wasmplugin.Trigger {
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceID := ctx.Param("absence_id")
 			if absenceID == "" || absenceID == "empty" {
-				ctx.Reply(wasmplugin.NewMessage(cat.Tr(ctx.Locale())("empty_absences")))
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
@@ -205,11 +206,49 @@ func get_absences() wasmplugin.Trigger {
 
 func get_approved_absences() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
-		Name: "get_requests",
+		Name: "get_approved",
 		Type: wasmplugin.TriggerMessenger,
 		Descriptions: map[string]string{
 			"ru": "Одобренные заявки",
-			"en": "Approved absences",
+			"en": "Approved applications",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("absence_id").
+				LocalizedText(cat.L("absences_list"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					absences, err := studentHandler.GetApprovedAbsences(cbCtx)
+					if err != nil || len(absences) == 0 {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("empty_absences")[cbCtx.Locale], "empty"),
+						}
+					}
+					opts := make([]wasmplugin.Option, len(absences))
+
+					for i, absence := range absences {
+						dateRange, _ := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
+						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
+					}
+					return opts
+				}),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceID := ctx.Param("absence_id")
+			if absenceID == "" || absenceID == "empty" {
+				return nil
+			}
+			return studentHandler.GetDetails(ctx)
+		},
+	}
+}
+
+func recall_absence() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "recall_absence",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Отозвать заявку",
+			"en": "Withdraw the application",
 		},
 		Nodes: []wasmplugin.Node{},
 		Handler: func(ctx *wasmplugin.EventContext) error {
