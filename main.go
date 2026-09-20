@@ -74,7 +74,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.1.9",
+		Version: "1.1.12",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -277,9 +277,25 @@ func recall_absence() wasmplugin.Trigger {
 			"en": "Withdraw the application",
 		},
 		Nodes: []wasmplugin.Node{
-			wasmplugin.NewStep("enter_id").
-				LocalizedText(cat.L("enter_order_id"), wasmplugin.StyleHeader).
-				Validate(`^\d+$`),
+			wasmplugin.NewStep("absence_id").
+				LocalizedText(cat.L("absence_to_recall_list"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					absences, err := studentHandler.GetAbsenceRequests(cbCtx)
+					if err != nil || len(absences) == 0 {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("empty_absences")[cbCtx.Locale], "empty"),
+						}
+					}
+					opts := make([]wasmplugin.Option, len(absences))
+
+					for i, absence := range absences {
+						dateRange, _ := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
+						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
+					}
+					opts = append(opts, wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"))
+					return opts
+				}),
 			wasmplugin.NewStep("confirm_cancellation").
 				LocalizedText(cat.L("confirm_cancel_order"), wasmplugin.StyleHeader).
 				DynamicOptions("",
@@ -289,9 +305,19 @@ func recall_absence() wasmplugin.Trigger {
 							wasmplugin.Opt(cat.L("no")[cbCtx.Locale], "no"),
 						}
 					},
+				).VisibleWhen(
+				wasmplugin.And(
+					wasmplugin.ParamNeq("absence_id", "empty"),
+					wasmplugin.ParamNeq("absence_id", ""),
 				),
+			),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceID := ctx.Param("absence_id")
+			if absenceID == "" || absenceID == "empty" {
+				return nil
+			}
+			studentHandler.RecallAbsenceRequest(ctx)
 			return nil
 		},
 	}

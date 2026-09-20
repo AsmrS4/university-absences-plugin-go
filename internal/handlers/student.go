@@ -133,6 +133,27 @@ func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
 }
 
 func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) error {
+	confirm := ctx.Param("confirm_cancellation")
+	if confirm != "yes" {
+		return nil
+	}
+
+	absenceID := ctx.Param("absence_id")
+	ID, err := strconv.ParseInt(absenceID, 10, 64)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
+		exceptions.LogError(ctx, err)
+		return nil
+	}
+
+	err = h.service.RecallAbsenceRequest(ID)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
+		exceptions.LogError(ctx, err)
+		return nil
+	}
+
+	ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("successful_recalled")))
 	return nil
 }
 

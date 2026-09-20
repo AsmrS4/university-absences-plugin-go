@@ -173,3 +173,10 @@ func (uc *StudentUseCases) GetAbsenceDetails(id int64) (*models.Absence, error) 
 	}
 	return absence, nil
 }
+
+func (uc *StudentUseCases) RecallAbsenceRequest(id int64) error {
+	if err := uc.repo.RecallAbsence(id); err != nil {
+		return err
+	}
+	return nil
+}
