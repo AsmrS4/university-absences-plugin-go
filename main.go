@@ -74,7 +74,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.1.3",
+		Version: "1.1.9",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -84,12 +84,36 @@ func main() {
 		},
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
+			help(),
+			create_absence(),
 			get_absences(),
 			get_approved_absences(),
 			recall_absence(),
-			create_absence(),
 		},
 	})
+}
+
+func help() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "help_absences",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Помощь",
+			"en": "Help",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("absence_help").
+				LocalizedText(cat.L("help_text"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					return []wasmplugin.Option{
+						wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"),
+					}
+				}),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
 }
 
 func create_absence() wasmplugin.Trigger {
@@ -191,6 +215,7 @@ func get_absences() wasmplugin.Trigger {
 						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
 						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
 					}
+					opts = append(opts, wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"))
 					return opts
 				}),
 		},
@@ -229,6 +254,7 @@ func get_approved_absences() wasmplugin.Trigger {
 						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
 						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
 					}
+					opts = append(opts, wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"))
 					return opts
 				}),
 		},
@@ -250,9 +276,22 @@ func recall_absence() wasmplugin.Trigger {
 			"ru": "Отозвать заявку",
 			"en": "Withdraw the application",
 		},
-		Nodes: []wasmplugin.Node{},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("enter_id").
+				LocalizedText(cat.L("enter_order_id"), wasmplugin.StyleHeader).
+				Validate(`^\d+$`),
+			wasmplugin.NewStep("confirm_cancellation").
+				LocalizedText(cat.L("confirm_cancel_order"), wasmplugin.StyleHeader).
+				DynamicOptions("",
+					func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("yes")[cbCtx.Locale], "yes"),
+							wasmplugin.Opt(cat.L("no")[cbCtx.Locale], "no"),
+						}
+					},
+				),
+		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-
 			return nil
 		},
 	}

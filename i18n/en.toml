@@ -7,6 +7,12 @@ select_type = "Select absence type"
 absences_list = "List of pass approval requests 📝⌛.\n\nSelect a request to view detailed information:"
 absences_approved_list = "List of approved passes 📝✅.\n\nSelect a request to view detailed information:"
 absence_title = "Detailed information regarding the request to be excused from class(es)🔎:"
+go_back = "Go back"
+enter_order_id = "Enter the order request ID:"
+confirm_cancel_order = "Would you like to cancel this order?"
+yes = "Yes"
+no = "No"
+help_text = "📋 *Absence Bot Help*\n\nThe bot helps students submit absence requests and track their status.\n\n*Features:*\n• Create absence requests\n• Attach supporting documents\n• View request history\n• Track review status\n• Recall a request before processing\n• Extend an active request\n\n*Available commands:*\n/create_absence — create a new absence request\n/get_absences — list all submitted requests\n/get_approved — list approved requests\n/recall_absence — recall a request\n/extend_absence — extend an active request\n\nℹ️ TSU account authorization is required."
 
 # Errors
 error_default = "An error occurred ❌. Please try again."
