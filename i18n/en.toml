@@ -13,6 +13,12 @@ enter_order_id = "Enter the order request ID:"
 confirm_cancel_order = "Would you like to cancel this order?"
 yes = "Yes"
 no = "No"
+
+enter_groupname = "Enter the student's group number (e.g., 972201)"
+enter_fullname = "Enter the student's full name\n\n*You can enter just the surname; the system will display a list of matching students."
+enter_date_from = "Enter the lower bound for filtering date gaps {dd.mm.yyyy}:"
+enter_date_to = "Enter the upper limit for filtering date gaps {dd.mm.yyyy}:"
+
 help_text = "📋 *Absence Bot Help*\n\nThe bot helps students submit absence requests and track their status.\n\n*Features:*\n• Create absence requests\n• Attach supporting documents\n• View request history\n• Track review status\n• Recall a request before processing\n• Extend an active request\n\n*Available commands:*\n/create_absence — create a new absence request\n/get_absences — list all submitted requests\n/get_approved — list approved requests\n/recall_absence — recall a request\n/extend_absence — extend an active request\n\nℹ️ TSU account authorization is required."
 
 # Errors
@@ -52,6 +58,6 @@ absence_type_study = "University activity"
 absence_type_another = "Another"
 
 absence_status_pending = "Pending"
-absence_status_approved = "Approved"
-absence_status_rejected = "Rejected"
-absence_status_recalled = "Recalled"
+absence_status_approved = "Approved by dean"
+absence_status_rejected = "Rejected by dean"
+absence_status_recalled = "Recalled by student"
