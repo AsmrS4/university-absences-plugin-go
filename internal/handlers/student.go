@@ -13,12 +13,13 @@ import (
 
 type StudentHandler struct {
 	cat      *wasmplugin.Catalog
-	service  *usecases.StudentUseCases
+	stUC     *usecases.StudentUseCases
+	absUC    *usecases.AbsenceUseCase
 	registry map[string]utils.AbsencesTypeConfig
 }
 
-func NewStudentHandler(cat *wasmplugin.Catalog, service *usecases.StudentUseCases, registry map[string]utils.AbsencesTypeConfig) *StudentHandler {
-	return &StudentHandler{cat: cat, service: service, registry: registry}
+func NewStudentHandler(cat *wasmplugin.Catalog, stUC *usecases.StudentUseCases, absUC *usecases.AbsenceUseCase, registry map[string]utils.AbsencesTypeConfig) *StudentHandler {
+	return &StudentHandler{cat: cat, stUC: stUC, absUC: absUC, registry: registry}
 }
 
 func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) error {
@@ -26,7 +27,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 	absence := ctx.Param("absence_type")
 	studentID := ctx.Messenger.UserID
 
-	h.service.SaveOrUpdateStudent(ctx)
+	h.stUC.SaveOrUpdateStudent(ctx)
 
 	if absence == "" {
 		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
@@ -72,7 +73,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		return nil
 	}
 
-	id, err := h.service.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
+	id, err := h.absUC.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
 		StudentID:   studentID,
 		AbsenceType: absence,
 		DateFrom:    dateFrom,
@@ -92,7 +93,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 }
 
 func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
-	absences, err := h.service.GetAbsences(ctx)
+	absences, err := h.absUC.GetAbsences(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +101,7 @@ func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]
 }
 
 func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
-	absences, err := h.service.GetApproved(ctx)
+	absences, err := h.absUC.GetApproved(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +117,7 @@ func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
 		return nil
 	}
 
-	absence, err := h.service.GetAbsenceDetails(ID)
+	absence, err := h.absUC.GetAbsenceDetails(ID)
 
 	if err != nil {
 		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
@@ -146,7 +147,7 @@ func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		return nil
 	}
 
-	err = h.service.RecallAbsenceRequest(ID)
+	err = h.absUC.RecallAbsenceRequest(ID)
 	if err != nil {
 		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
 		exceptions.LogError(ctx, err)
