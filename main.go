@@ -34,8 +34,11 @@ var (
 	db             *sql.DB
 	userRepo       *persistence.UserRepo
 	absenceRepo    *persistence.AbsenceRepo
+	absUC          *usecases.AbsenceUseCase
 	studentUC      *usecases.StudentUseCases
+	teacherUC      *usecases.TeacherUseCases
 	studentHandler *handlers.StudentHandler
+	teacherHandler *handlers.TeacherHandler
 )
 
 func initDependencies() error {
@@ -48,12 +51,17 @@ func initDependencies() error {
 	userRepo = persistence.NewUserRepo(db)
 	absenceRepo = persistence.NewAbsenceRepo(db)
 
-	studentUC = usecases.NewStudentUseCases(db, absenceRepo, userRepo)
+	absUC = usecases.NewAbsenceUseCase(db, absenceRepo)
+	studentUC = usecases.NewStudentUseCases(db, userRepo)
+	teacherUC = usecases.NewTeacherUseCases(db, absenceRepo, userRepo)
 
-	studentHandler = handlers.NewStudentHandler(cat, studentUC, absences)
+	studentHandler = handlers.NewStudentHandler(cat, studentUC, absUC, absences)
+	teacherHandler = handlers.NewTeacherHandler(cat, teacherUC, studentUC, absUC)
 
 	return nil
 }
+
+//TODO: добавить проверку ролей и сокрытие команд
 
 func main() {
 	if err := initDependencies(); err != nil {
@@ -74,7 +82,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.1.12",
+		Version: "1.2.9",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -89,6 +97,7 @@ func main() {
 			get_absences(),
 			get_approved_absences(),
 			recall_absence(),
+			get_student_absences(),
 		},
 	})
 }
@@ -319,6 +328,81 @@ func recall_absence() wasmplugin.Trigger {
 			}
 			studentHandler.RecallAbsenceRequest(ctx)
 			return nil
+		},
+	}
+}
+
+func get_student_absences() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "get_student_absences",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Найти пропуски студента(учитель)",
+			"en": "Find a student's absence",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("group_code").
+				LocalizedText(cat.L("enter_group_code"), wasmplugin.StylePlain).
+				Validate(`^[0-9]{6}$`),
+			wasmplugin.NewStep("student_fullname").
+				LocalizedText(cat.L("enter_fullname"), wasmplugin.StylePlain).
+				Validate(`.+`),
+			wasmplugin.NewStep("selected_student_id").
+				LocalizedText(cat.L("student_list"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					students, err := teacherHandler.FindStudents(cbCtx)
+					if err != nil || len(students) == 0 {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("empty_students")[cbCtx.Locale], "empty"),
+						}
+					}
+
+					opts := make([]wasmplugin.Option, len(students))
+
+					for i, student := range students {
+						title := fmt.Sprintf("%s", student.FullName)
+						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(student.UserID, 10))
+					}
+					opts = append(opts, wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"))
+					return opts
+				}),
+			wasmplugin.ConditionalBranch(
+				wasmplugin.When(
+					wasmplugin.ParamNeq("selected_student_id", "empty"),
+					wasmplugin.NewStep("filter_date_from").
+						LocalizedText(cat.L("enter_date_from"), wasmplugin.StylePlain).
+						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`),
+					wasmplugin.NewStep("filter_date_to").
+						LocalizedText(cat.L("enter_date_to"), wasmplugin.StylePlain).
+						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`),
+					wasmplugin.NewStep("absence_id").
+						LocalizedText(cat.L("absences_list"), wasmplugin.StylePlain).
+						DynamicOptions("", func(ctx *wasmplugin.CallbackContext) []wasmplugin.Option {
+							absences, err := teacherHandler.FindAbsencesByStudent(ctx)
+							if err != nil || len(absences) == 0 {
+								return []wasmplugin.Option{
+									wasmplugin.Opt(cat.L("empty_absences")[ctx.Locale], "empty"),
+								}
+							}
+							opts := make([]wasmplugin.Option, len(absences))
+
+							for i, absence := range absences {
+								dateRange, _ := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+								title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[ctx.Locale], dateRange)
+								opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
+							}
+							opts = append(opts, wasmplugin.Opt(cat.L("go_back")[ctx.Locale], "empty"))
+							return opts
+						}),
+				),
+			),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceID := ctx.Param("absence_id")
+			if absenceID == "" || absenceID == "empty" {
+				return nil
+			}
+			return studentHandler.GetDetails(ctx)
 		},
 	}
 }

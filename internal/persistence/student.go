@@ -108,6 +108,47 @@ func (r *UserRepo) SaveOrUpdateUser(user *models.User, positions []models.UserPo
 	return changed, nil
 }
 
+func (r *UserRepo) FindByGroupNameAndName(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
+	query := `
+	SELECT u.id, u.full_name
+	FROM users u
+	WHERE u.full_name ILIKE '%' || $1 || '%'
+  	AND u.is_student = TRUE
+  	AND EXISTS (
+      SELECT 1
+      FROM user_positions up
+      WHERE up.user_id = u.id
+        AND up.status = 'active'
+        AND up.group_code = $2
+		)
+	ORDER BY u.full_name ASC LIMIT 10;
+	`
+	rows, err := r.db.Query(query, studentName, groupCode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var students []models.UserKeyboardView
+	for rows.Next() {
+		var student models.UserKeyboardView
+		err := rows.Scan(
+			&student.UserID,
+			&student.FullName,
+		)
+		if err != nil {
+			return nil, err
+		}
+		students = append(students, student)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return students, nil
+}
+
 func (r *UserRepo) positionsChanged(tx *sql.Tx, userID int64, positions []models.UserPosition) bool {
 	rows, err := tx.Query(`SELECT id, user_id, position_type, status, nationality_type,
         faculty_name, department_name, program_name, stream_name, group_code, group_name

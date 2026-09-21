@@ -25,3 +25,8 @@ type UserPosition struct {
 	GroupCode       string `db:"group_code" json:"group_code"`
 	GroupName       string `db:"group_name" json:"group_name"`
 }
+
+type UserKeyboardView struct {
+	UserID 		int64 
+	FullName 	string
+}

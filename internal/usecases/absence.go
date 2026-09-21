@@ -5,6 +5,7 @@ import (
 	"absence-plugin/internal/exceptions"
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
+	"absence-plugin/internal/utils"
 	"database/sql"
 	"time"
 
@@ -110,4 +111,17 @@ func (uc *AbsenceUseCase) RecallAbsenceRequest(id int64) error {
 		return err
 	}
 	return nil
+}
+
+func (uc *AbsenceUseCase) FindByStudentAndDatePeriod(studentID int64, dateFrom string, dateTo string) ([]*models.Absence, error) {
+	dateFrom, _ = utils.ConvertDate(dateFrom)
+	dateTo, _ = utils.ConvertDate(dateTo)
+
+	absences, err := uc.repo.FindApprovedAbsencesByStudentAndPeriod(studentID, dateFrom, dateTo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return absences, nil
 }

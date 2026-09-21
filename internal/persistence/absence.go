@@ -156,6 +156,48 @@ func (r *AbsenceRepo) FindApprovedAbsencesByStudent(studentID int64) ([]*models.
 	return absences, nil
 }
 
+func (r *AbsenceRepo) FindApprovedAbsencesByStudentAndPeriod(studentID int64, dateFrom string, dateTo string) ([]*models.Absence, error) {
+	rows, err := r.db.Query(`
+		SELECT id, student_id, application_type, date_from, date_to,
+		       COALESCE(related_to, 0) as related_to, application_status,
+		       COALESCE(rejection_reason, '') as rejection_reason, create_time
+		FROM absences
+		WHERE student_id = $1 AND application_status = 'approved'
+		AND date_from <= $3 AND date_to >= $2
+		ORDER BY create_time DESC LIMIT 10
+	`, studentID, dateFrom, dateTo)
+	if err != nil {
+		return nil, fmt.Errorf("query absences: %w", err)
+	}
+	defer rows.Close()
+
+	var absences []*models.Absence
+	for rows.Next() {
+		var a models.Absence
+		err := rows.Scan(
+			&a.ID,
+			&a.StudentID,
+			&a.Type,
+			&a.DateFrom,
+			&a.DateTo,
+			&a.RelatedTo,
+			&a.Status,
+			&a.RejectionReason,
+			&a.CreateTime,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan absence: %w", err)
+		}
+		absences = append(absences, &a)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration: %w", err)
+	}
+
+	return absences, nil
+}
+
 func (r *AbsenceRepo) RecallAbsence(id int64) error {
 	_, err := r.db.Exec(`UPDATE absences SET application_status = 'recalled' WHERE id = $1`, id)
 	return err

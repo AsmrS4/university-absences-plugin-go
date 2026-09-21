@@ -5,6 +5,8 @@ import (
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
 	"database/sql"
+	"fmt"
+	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
@@ -21,6 +23,7 @@ func NewStudentUseCases(db *sql.DB, userRepo *persistence.UserRepo) *StudentUseC
 func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) error {
 	userID := ctx.Messenger.UserID
 	users, err := ctx.GetUsersInfo([]int64{userID})
+
 	if err != nil {
 		return err
 	}
@@ -29,6 +32,7 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 	}
 
 	info := users[0]
+
 	if info.TsuAccountsID == "" || !info.TsuLinked {
 		return err
 	}
@@ -52,14 +56,15 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 
 	user := &models.User{
 		ID:            info.ID,
-		FullName:      info.FullName,
+		FullName:      strings.TrimSpace(info.FullName),
 		ExternalID:    info.ExternalID,
 		TsuAccountsID: info.TsuAccountsID,
 		TsuLinked:     info.TsuLinked,
 		IsTeacher:     info.IsTeacher,
-		IsStudent:     info.IsStudent,
+		IsStudent:     isStudent,
 		IsDeanOffice:  info.IsDeanOffice,
 	}
+	ctx.Log(fmt.Sprintf("userInfo = %+v", user))
 
 	var positions []models.UserPosition
 	for _, pos := range info.Positions {
@@ -87,7 +92,7 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 }
 
 func (uc *StudentUseCases) FindStudents(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
-	students, err := uc.userRepo.FindByGroupNameAndName(groupCode, studentName)
+	students, err := uc.userRepo.FindByGroupNameAndName(groupCode, strings.TrimSpace(studentName))
 	if err != nil {
 		return nil, err
 	}
