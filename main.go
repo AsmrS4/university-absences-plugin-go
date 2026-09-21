@@ -82,7 +82,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.2.9",
+		Version: "1.2.11",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -98,6 +98,14 @@ func main() {
 			get_approved_absences(),
 			recall_absence(),
 			get_student_absences(),
+
+			get_absence_request_details_http(),
+			get_absence_requests_http(),
+			get_foreign_absence_requests_http(),
+			get_request_attachments(),
+			approve_request_http(),
+			reject_request_http(),
+			get_report_http(),
 		},
 	})
 }
@@ -403,6 +411,90 @@ func get_student_absences() wasmplugin.Trigger {
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
+		},
+	}
+}
+
+func get_absence_requests_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_absences",
+		Description: "Получить список заявок на получение пропуска занятия(-ий)",
+		Path:        "/api/absence/all",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_foreign_absence_requests_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_foreign_absences",
+		Description: "Получить список заявок на получение пропуска занятия(-ий)(иностранные студенты)",
+		Path:        "/api/absence/foreign/all",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_request_attachments() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_attachments",
+		Description: "Получить список приложенных документов к заявке",
+		Path:        "/api/absence/attachments",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_absence_request_details_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_details",
+		Description: "Получить детали заявки",
+		Path:        "/api/absence/details",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func approve_request_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_approve_request",
+		Description: "Одобрить получение пропуска",
+		Path:        "/api/absence/approve",
+		Methods:     []string{"POST"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func reject_request_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_reject_request",
+		Description: "Отклонить получение пропуска",
+		Path:        "/api/absence/reject",
+		Methods:     []string{"DELETE"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_report_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_report",
+		Description: "Получить отчет",
+		Path:        "/api/absence/report",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
 		},
 	}
 }
