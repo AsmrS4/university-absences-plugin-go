@@ -99,9 +99,11 @@ func main() {
 			recall_absence(),
 			get_student_absences(),
 
+			get_me_http(),
 			get_absence_request_details_http(),
-			get_absence_requests_http(),
 			get_foreign_absence_requests_http(),
+			get_absences_history_http(),
+			get_absence_requests_http(),
 			get_request_attachments(),
 			approve_request_http(),
 			reject_request_http(),
@@ -415,11 +417,35 @@ func get_student_absences() wasmplugin.Trigger {
 	}
 }
 
+func get_me_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_me",
+		Description: "Получить данные об авторизованном пользователе",
+		Path:        "/api/user/me",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
 func get_absence_requests_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absences",
 		Description: "Получить список заявок на получение пропуска занятия(-ий)",
 		Path:        "/api/absence/all",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_absences_history_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_history",
+		Description: "Получить историю пропусков занятия(-ий)",
+		Path:        "/api/absence/histoty",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			return nil
