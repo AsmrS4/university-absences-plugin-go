@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 type AbsenceRepo struct {
@@ -204,13 +205,290 @@ func (r *AbsenceRepo) RecallAbsence(id int64) error {
 }
 
 func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
-	return nil, nil
+	var (
+		args  []any
+		where []string
+	)
+
+	addArg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	where = append(where, "a.application_status = 'pending'")
+
+	if p := strings.TrimSpace(params.FullName); p != "" {
+		where = append(where, "u.full_name ILIKE "+addArg("%"+p+"%"))
+	}
+
+	if p := strings.TrimSpace(params.GroupCode); p != "" {
+		where = append(where, `EXISTS (
+			SELECT 1
+			FROM user_positions up
+			WHERE up.user_id = a.student_id
+			AND up.nationality_type = 'domestic'
+			AND up.status = 'active'
+			AND up.group_code = `+addArg(p)+`
+		)`)
+	}
+
+	if p := strings.TrimSpace(params.Type); p != "" {
+		where = append(where, "a.application_type = "+addArg(p))
+	}
+
+	size := params.Size
+	if size <= 0 {
+		size = 10
+	}
+	if size > 100 {
+		size = 100
+	}
+	page := params.Page
+	if page < 0 {
+		page = 0
+	}
+	offset := page * size
+
+	query := `
+		SELECT
+			a.id,
+			a.student_id,
+			a.application_type,
+			a.date_from,
+			a.date_to,
+			COALESCE(a.related_to, 0)         AS related_to,
+			a.application_status,
+			COALESCE(a.rejection_reason, '')  AS rejection_reason,
+			a.create_time
+		FROM absences a
+		JOIN users u ON u.id = a.student_id
+		WHERE ` + strings.Join(where, "\n  AND ") + `
+		ORDER BY a.create_time DESC
+		LIMIT ` + addArg(size) + ` OFFSET ` + addArg(offset)
+
+	rows, err := r.db.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query absences: %w", err)
+	}
+	defer rows.Close()
+
+	absences := make([]*models.Absence, 0)
+	for rows.Next() {
+		var a models.Absence
+		if err := rows.Scan(
+			&a.ID,
+			&a.StudentID,
+			&a.Type,
+			&a.DateFrom,
+			&a.DateTo,
+			&a.RelatedTo,
+			&a.Status,
+			&a.RejectionReason,
+			&a.CreateTime,
+		); err != nil {
+			return nil, fmt.Errorf("scan absence: %w", err)
+		}
+		absences = append(absences, &a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate absences: %w", err)
+	}
+	return absences, nil
 }
 
 func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
-	return nil, nil
+	var (
+		args  []any
+		where []string
+	)
+
+	addArg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	where = append(where, "a.application_status = 'pending'")
+
+	if p := strings.TrimSpace(params.FullName); p != "" {
+		where = append(where, "u.full_name ILIKE "+addArg("%"+p+"%"))
+	}
+
+	if p := strings.TrimSpace(params.GroupCode); p != "" {
+		where = append(where, `EXISTS (
+			SELECT 1
+			FROM user_positions up
+			WHERE up.user_id = a.student_id
+			AND up.nationality_type = 'foreign'
+			AND up.status = 'active'
+			AND up.group_code = `+addArg(p)+`
+		)`)
+	}
+
+	if p := strings.TrimSpace(params.Type); p != "" {
+		where = append(where, "a.application_type = "+addArg(p))
+	}
+
+	size := params.Size
+	if size <= 0 {
+		size = 10
+	}
+	if size > 100 {
+		size = 100
+	}
+	page := params.Page
+	if page < 0 {
+		page = 0
+	}
+	offset := page * size
+
+	query := `
+		SELECT
+			a.id,
+			a.student_id,
+			a.application_type,
+			a.date_from,
+			a.date_to,
+			COALESCE(a.related_to, 0)         AS related_to,
+			a.application_status,
+			COALESCE(a.rejection_reason, '')  AS rejection_reason,
+			a.create_time
+		FROM absences a
+		JOIN users u ON u.id = a.student_id
+		WHERE ` + strings.Join(where, "\n  AND ") + `
+		ORDER BY a.create_time DESC
+		LIMIT ` + addArg(size) + ` OFFSET ` + addArg(offset)
+
+	rows, err := r.db.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query absences: %w", err)
+	}
+	defer rows.Close()
+
+	absences := make([]*models.Absence, 0)
+	for rows.Next() {
+		var a models.Absence
+		if err := rows.Scan(
+			&a.ID,
+			&a.StudentID,
+			&a.Type,
+			&a.DateFrom,
+			&a.DateTo,
+			&a.RelatedTo,
+			&a.Status,
+			&a.RejectionReason,
+			&a.CreateTime,
+		); err != nil {
+			return nil, fmt.Errorf("scan absence: %w", err)
+		}
+		absences = append(absences, &a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate absences: %w", err)
+	}
+	return absences, nil
 }
 
 func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]*models.Absence, error) {
+	var (
+		args  []any
+		where []string
+	)
+
+	addArg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	where = append(where, "a.application_status IN ('pending', 'rejected')")
+
+	if p := strings.TrimSpace(params.FullName); p != "" {
+		where = append(where, "u.full_name ILIKE "+addArg("%"+p+"%"))
+	}
+
+	if p := strings.TrimSpace(params.GroupCode); p != "" {
+		where = append(where, `EXISTS (
+			SELECT 1
+			FROM user_positions up
+			WHERE up.user_id = a.student_id
+			AND up.status = 'active'
+			AND up.group_code = `+addArg(p)+`
+		)`)
+	}
+
+	if p := strings.TrimSpace(params.Type); p != "" {
+		where = append(where, "a.application_type = "+addArg(p))
+	}
+
+	size := params.Size
+	if size <= 0 {
+		size = 10
+	}
+	if size > 100 {
+		size = 100
+	}
+	page := params.Page
+	if page < 0 {
+		page = 0
+	}
+	offset := page * size
+
+	query := `
+		SELECT
+			a.id,
+			a.student_id,
+			a.application_type,
+			a.date_from,
+			a.date_to,
+			COALESCE(a.related_to, 0)         AS related_to,
+			a.application_status,
+			COALESCE(a.rejection_reason, '')  AS rejection_reason,
+			a.create_time
+		FROM absences a
+		JOIN users u ON u.id = a.student_id
+		WHERE ` + strings.Join(where, "\n  AND ") + `
+		ORDER BY a.create_time DESC
+		LIMIT ` + addArg(size) + ` OFFSET ` + addArg(offset)
+
+	rows, err := r.db.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query absences: %w", err)
+	}
+	defer rows.Close()
+
+	absences := make([]*models.Absence, 0)
+	for rows.Next() {
+		var a models.Absence
+		if err := rows.Scan(
+			&a.ID,
+			&a.StudentID,
+			&a.Type,
+			&a.DateFrom,
+			&a.DateTo,
+			&a.RelatedTo,
+			&a.Status,
+			&a.RejectionReason,
+			&a.CreateTime,
+		); err != nil {
+			return nil, fmt.Errorf("scan absence: %w", err)
+		}
+		absences = append(absences, &a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate absences: %w", err)
+	}
+	return absences, nil
+}
+
+func (r *AbsenceRepo) FindAbsenceAttachments(id int64) ([]*models.AbsenceAttachment, error) {
 	return nil, nil
+}
+
+func (r *AbsenceRepo) Approve(id int64) error {
+	_, err := r.db.Exec(`UPDATE absences SET application_status = 'approved' WHERE id = $1`, id)
+	return err
+}
+
+func (r *AbsenceRepo) Reject(id int64, reason string) error {
+	_, err := r.db.Exec(`UPDATE absences SET application_status = 'rejected', rejection_reason = $2 WHERE id = $1`, id)
+	return err
 }

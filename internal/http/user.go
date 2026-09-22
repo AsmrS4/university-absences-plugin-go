@@ -13,7 +13,7 @@ func NewUserController() *UserController {
 }
 
 func (c *UserController) GetCurrentProfile(ctx *wasmplugin.EventContext) {
-	authorized := c.checkAuthorization(ctx)
+	authorized := c.СheckAuthorization(ctx)
 	if !authorized {
 		return
 	}
@@ -43,7 +43,7 @@ func (c *UserController) getUserDetails(ctx *wasmplugin.EventContext) *wasmplugi
 	return details
 }
 
-func (c *UserController) checkAuthorization(ctx *wasmplugin.EventContext) bool {
+func (c *UserController) СheckAuthorization(ctx *wasmplugin.EventContext) bool {
 	auth := ctx.HTTP.Auth
 	if auth == nil || auth.Kind != "user" {
 		ctx.JSON(401, map[string]string{"error": "authentication required"})
@@ -52,7 +52,7 @@ func (c *UserController) checkAuthorization(ctx *wasmplugin.EventContext) bool {
 
 	userDetails := c.getUserDetails(ctx)
 	if !userDetails.IsDeanOffice {
-		ctx.JSON(403, map[string]string{"error": "forbidden"})
+		ctx.JSON(403, map[string]string{"error": "permission denied"})
 		return false
 	}
 	return true

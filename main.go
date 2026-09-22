@@ -62,7 +62,7 @@ func initDependencies() error {
 	teacherHandler = handlers.NewTeacherHandler(cat, teacherUC, studentUC, absUC)
 
 	profileController = http.NewUserController()
-	absenceController = http.NewAbsenceController(userRepo, absenceRepo)
+	absenceController = http.NewAbsenceController(userRepo, absenceRepo, profileController)
 	return nil
 }
 
@@ -112,7 +112,7 @@ func main() {
 			get_request_attachments(),
 			approve_request_http(),
 			reject_request_http(),
-			get_report_http(),
+			//get_report_http(),
 
 			get_available_absence_types_http(),
 			get_available_absence_statuses_http(),

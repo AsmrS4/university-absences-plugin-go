@@ -6,28 +6,35 @@ import (
 	"absence-plugin/internal/persistence"
 	"absence-plugin/internal/utils"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
 
 type AbsenceController struct {
-	userRepo    *persistence.UserRepo
-	absenceRepo *persistence.AbsenceRepo
+	userRepo       *persistence.UserRepo
+	absenceRepo    *persistence.AbsenceRepo
+	userController *UserController
 }
 
-func NewAbsenceController(userRepo *persistence.UserRepo, absenceRepo *persistence.AbsenceRepo) *AbsenceController {
-	return &AbsenceController{userRepo: userRepo, absenceRepo: absenceRepo}
+func NewAbsenceController(userRepo *persistence.UserRepo, absenceRepo *persistence.AbsenceRepo, userController *UserController) *AbsenceController {
+	return &AbsenceController{userRepo: userRepo, absenceRepo: absenceRepo, userController: userController}
 }
 
 func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	params := models.FilterParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
 		Type:      ctx.HTTP.Query["type"],
-		Status:    ctx.HTTP.Query["status"],
 		Page:      0,
 		Size:      10,
 	}
@@ -42,11 +49,6 @@ func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
 	}
 
 	err = enums.ValidateAbsenceType(params.Type)
-	if err != nil {
-		c.replyBadRequest(ctx, err)
-	}
-
-	err = enums.ValidateStatus(params.Status)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
 	}
@@ -70,11 +72,15 @@ func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) GetAbsenceForeignRequests(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	params := models.FilterParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
 		Type:      ctx.HTTP.Query["type"],
-		Status:    ctx.HTTP.Query["status"],
 		Page:      0,
 		Size:      10,
 	}
@@ -89,11 +95,6 @@ func (c *AbsenceController) GetAbsenceForeignRequests(ctx *wasmplugin.EventConte
 	}
 
 	err = enums.ValidateAbsenceType(params.Type)
-	if err != nil {
-		c.replyBadRequest(ctx, err)
-	}
-
-	err = enums.ValidateStatus(params.Status)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
 	}
@@ -117,11 +118,15 @@ func (c *AbsenceController) GetAbsenceForeignRequests(ctx *wasmplugin.EventConte
 }
 
 func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	params := models.FilterParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
 		Type:      ctx.HTTP.Query["type"],
-		Status:    ctx.HTTP.Query["status"],
 		Page:      0,
 		Size:      10,
 	}
@@ -136,11 +141,6 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 	}
 
 	err = enums.ValidateAbsenceType(params.Type)
-	if err != nil {
-		c.replyBadRequest(ctx, err)
-	}
-
-	err = enums.ValidateStatus(params.Status)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
 	}
@@ -164,6 +164,11 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 }
 
 func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -178,6 +183,11 @@ func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -196,6 +206,11 @@ func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) 
 }
 
 func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -205,20 +220,37 @@ func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
 	if err != nil {
 		c.replyBadRequest(ctx, fmt.Errorf("Request process failed."))
 	}
-	return
 }
 
 func (c *AbsenceController) Reject(ctx *wasmplugin.EventContext) {
+	auth := c.userController.СheckAuthorization(ctx)
+	if !auth {
+		return
+	}
+
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
 	}
 
-	err := c.absenceRepo.Reject(id)
-	if err != nil {
-		c.replyBadRequest(ctx, fmt.Errorf("Request process failed."))
+	var payload struct {
+		Reason string `json:"reason"`
 	}
-	return
+	if err := json.Unmarshal([]byte(ctx.HTTP.Body), &payload); err != nil {
+		ctx.JSON(400, map[string]string{"error": "invalid JSON body"})
+		return
+	}
+
+	reason := strings.TrimSpace(payload.Reason)
+	if reason == "" {
+		ctx.JSON(400, map[string]string{"error": "rejection reason is required"})
+		return
+	}
+
+	err := c.absenceRepo.Reject(id, reason)
+	if err != nil {
+		c.replyBadRequest(ctx, fmt.Errorf("request process failed."))
+	}
 }
 
 func (c *AbsenceController) GetReport(ctx *wasmplugin.EventContext) {
@@ -240,7 +272,7 @@ func (c *AbsenceController) replyBadRequest(ctx *wasmplugin.EventContext, err er
 
 func (c *AbsenceController) replyNotFound(ctx *wasmplugin.EventContext) {
 	ctx.JSON(401, map[string]string{
-		"error": "Entity not found",
+		"error": "entity not found",
 	})
 }
 
@@ -256,13 +288,13 @@ func (c *AbsenceController) fallbackResult(ctx *wasmplugin.EventContext) {
 func (c *AbsenceController) validateId(ctx *wasmplugin.EventContext) int64 {
 	strId := ctx.HTTP.Query["absence_id"]
 	if strId == "" {
-		c.replyBadRequest(ctx, fmt.Errorf("Absence id is required"))
+		c.replyBadRequest(ctx, fmt.Errorf("absence id is required"))
 		return 0
 	}
 
 	id, err := strconv.ParseInt(strId, 10, 64)
 	if err != nil {
-		c.replyBadRequest(ctx, fmt.Errorf("Invalid ID format. Int is required."))
+		c.replyBadRequest(ctx, fmt.Errorf("invalid ID format: int is required."))
 		return 0
 	}
 	return id
