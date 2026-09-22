@@ -48,3 +48,11 @@ type File struct {
 	MIMEType string `json:"file_type"`
 	FileType string `json:"mime_type"`
 }
+
+type AbsenceRequests struct {
+	Data  []*Absence `json:"data"`
+	Total int        `json:"total"`
+	Count int        `json:"count"`
+	Page  int        `json:"page"`
+	Size  int        `json:"size"`
+}

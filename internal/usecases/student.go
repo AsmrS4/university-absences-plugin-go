@@ -92,7 +92,7 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 }
 
 func (uc *StudentUseCases) FindStudents(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
-	students, err := uc.userRepo.FindByGroupNameAndName(groupCode, strings.TrimSpace(studentName))
+	students, err := uc.userRepo.FindByGroupCodeAndName(groupCode, strings.TrimSpace(studentName))
 	if err != nil {
 		return nil, err
 	}

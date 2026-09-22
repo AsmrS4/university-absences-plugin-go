@@ -202,3 +202,15 @@ func (r *AbsenceRepo) RecallAbsence(id int64) error {
 	_, err := r.db.Exec(`UPDATE absences SET application_status = 'recalled' WHERE id = $1`, id)
 	return err
 }
+
+func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
+	return nil, nil
+}
+
+func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
+	return nil, nil
+}
+
+func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]*models.Absence, error) {
+	return nil, nil
+}

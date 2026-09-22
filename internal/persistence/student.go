@@ -108,7 +108,7 @@ func (r *UserRepo) SaveOrUpdateUser(user *models.User, positions []models.UserPo
 	return changed, nil
 }
 
-func (r *UserRepo) FindByGroupNameAndName(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
+func (r *UserRepo) FindByGroupCodeAndName(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
 	query := `
 	SELECT u.id, u.full_name
 	FROM users u

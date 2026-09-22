@@ -2,6 +2,7 @@ package main
 
 import (
 	"absence-plugin/internal/handlers"
+	"absence-plugin/internal/http"
 	"absence-plugin/internal/persistence"
 	"absence-plugin/internal/usecases"
 	"absence-plugin/internal/utils"
@@ -31,14 +32,16 @@ var (
 )
 
 var (
-	db             *sql.DB
-	userRepo       *persistence.UserRepo
-	absenceRepo    *persistence.AbsenceRepo
-	absUC          *usecases.AbsenceUseCase
-	studentUC      *usecases.StudentUseCases
-	teacherUC      *usecases.TeacherUseCases
-	studentHandler *handlers.StudentHandler
-	teacherHandler *handlers.TeacherHandler
+	db                *sql.DB
+	userRepo          *persistence.UserRepo
+	absenceRepo       *persistence.AbsenceRepo
+	absUC             *usecases.AbsenceUseCase
+	studentUC         *usecases.StudentUseCases
+	teacherUC         *usecases.TeacherUseCases
+	studentHandler    *handlers.StudentHandler
+	teacherHandler    *handlers.TeacherHandler
+	profileController *http.UserController
+	absenceController *http.AbsenceController
 )
 
 func initDependencies() error {
@@ -58,6 +61,8 @@ func initDependencies() error {
 	studentHandler = handlers.NewStudentHandler(cat, studentUC, absUC, absences)
 	teacherHandler = handlers.NewTeacherHandler(cat, teacherUC, studentUC, absUC)
 
+	profileController = http.NewUserController()
+	absenceController = http.NewAbsenceController(userRepo, absenceRepo)
 	return nil
 }
 
@@ -108,6 +113,9 @@ func main() {
 			approve_request_http(),
 			reject_request_http(),
 			get_report_http(),
+
+			get_available_absence_types_http(),
+			get_available_absence_statuses_http(),
 		},
 	})
 }
@@ -424,6 +432,7 @@ func get_me_http() wasmplugin.Trigger {
 		Path:        "/api/user/me",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			profileController.GetCurrentProfile(ctx)
 			return nil
 		},
 	}
@@ -436,6 +445,7 @@ func get_absence_requests_http() wasmplugin.Trigger {
 		Path:        "/api/absence/all",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceRequests(ctx)
 			return nil
 		},
 	}
@@ -448,6 +458,7 @@ func get_absences_history_http() wasmplugin.Trigger {
 		Path:        "/api/absence/histoty",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceHistoryRequests(ctx)
 			return nil
 		},
 	}
@@ -460,6 +471,7 @@ func get_foreign_absence_requests_http() wasmplugin.Trigger {
 		Path:        "/api/absence/foreign/all",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceForeignRequests(ctx)
 			return nil
 		},
 	}
@@ -472,6 +484,7 @@ func get_request_attachments() wasmplugin.Trigger {
 		Path:        "/api/absence/attachments",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceAttachments(ctx)
 			return nil
 		},
 	}
@@ -484,6 +497,7 @@ func get_absence_request_details_http() wasmplugin.Trigger {
 		Path:        "/api/absence/details",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceDetails(ctx)
 			return nil
 		},
 	}
@@ -496,6 +510,7 @@ func approve_request_http() wasmplugin.Trigger {
 		Path:        "/api/absence/approve",
 		Methods:     []string{"POST"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.Approve(ctx)
 			return nil
 		},
 	}
@@ -508,6 +523,7 @@ func reject_request_http() wasmplugin.Trigger {
 		Path:        "/api/absence/reject",
 		Methods:     []string{"DELETE"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.Reject(ctx)
 			return nil
 		},
 	}
@@ -518,6 +534,31 @@ func get_report_http() wasmplugin.Trigger {
 		Name:        "api_get_report",
 		Description: "Получить отчет",
 		Path:        "/api/absence/report",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetReport(ctx)
+			return nil
+		},
+	}
+}
+
+func get_available_absence_types_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_absence_types",
+		Description: "Получить доступные типы пропусков",
+		Path:        "/api/absence/types",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func get_available_absence_statuses_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_absence_statuses",
+		Description: "Получить доступные статусы пропусков",
+		Path:        "/api/absence/statuses",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			return nil

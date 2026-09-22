@@ -1,0 +1,36 @@
+package utils
+
+import (
+	"strconv"
+
+	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
+)
+
+func GetValidatedParams(http *wasmplugin.HTTPEventData) (map[string]int, error) {
+	pagination, err := ConvertPaginationToInt(http)
+	if err != nil {
+		return nil, err
+	}
+	if pagination["page"] < 0 {
+		return nil, err
+	}
+	if pagination["size"]-1 <= 0 {
+		return nil, err
+	}
+	return pagination, nil
+}
+
+func ConvertPaginationToInt(http *wasmplugin.HTTPEventData) (map[string]int, error) {
+	page, err := strconv.Atoi(http.Query["page"])
+	if err != nil {
+		return nil, err
+	}
+	size, err := strconv.Atoi(http.Query["size"])
+	if err != nil {
+		return nil, err
+	}
+	return map[string]int{
+		"page": page - 1,
+		"size": size,
+	}, nil
+}

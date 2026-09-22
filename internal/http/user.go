@@ -1,6 +1,10 @@
 package http
 
-import wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
+import (
+	"fmt"
+
+	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
+)
 
 type UserController struct{}
 
@@ -24,15 +28,16 @@ func (c *UserController) GetCurrentProfile(ctx *wasmplugin.EventContext) {
 	})
 }
 
-func (c *UserController) replyServerError(ctx *wasmplugin.EventContext) {
-	ctx.JSON(500, map[string]string{"error": "server error"})
+func (c *UserController) replyServerError(ctx *wasmplugin.EventContext, err error) {
+	ctx.LogError(fmt.Sprintf("http server error processing: %+v", err))
+	ctx.JSON(500, map[string]string{"error": "internal server error"})
 }
 
 func (c *UserController) getUserDetails(ctx *wasmplugin.EventContext) *wasmplugin.UserInfo {
 	userID := ctx.HTTP.Auth.UserID
 	details, err := ctx.GetUserInfo(userID)
 	if err != nil {
-		c.replyServerError(ctx)
+		c.replyServerError(ctx, err)
 		return nil
 	}
 	return details
