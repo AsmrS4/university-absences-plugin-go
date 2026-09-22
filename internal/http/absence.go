@@ -5,7 +5,10 @@ import (
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
 	"absence-plugin/internal/utils"
+	"database/sql"
+	"errors"
 	"fmt"
+	"strconv"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
@@ -161,23 +164,65 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 }
 
 func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
+	id := c.validateId(ctx)
+	if id == 0 {
+		return
+	}
 
+	absence, err := c.absenceRepo.FindByID(id)
+	if err != nil {
+		c.replyNotFound(ctx)
+	}
+
+	ctx.JSON(200, absence)
 }
 
 func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) {
+	id := c.validateId(ctx)
+	if id == 0 {
+		return
+	}
+
+	attachments, err := c.absenceRepo.FindAbsenceAttachments(id)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			c.replyServerError(ctx, err)
+		}
+		return
+	}
+
+	ctx.JSON(200, attachments)
 
 }
 
 func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
+	id := c.validateId(ctx)
+	if id == 0 {
+		return
+	}
 
+	err := c.absenceRepo.Approve(id)
+	if err != nil {
+		c.replyBadRequest(ctx, fmt.Errorf("Request process failed."))
+	}
+	return
 }
 
 func (c *AbsenceController) Reject(ctx *wasmplugin.EventContext) {
+	id := c.validateId(ctx)
+	if id == 0 {
+		return
+	}
 
+	err := c.absenceRepo.Reject(id)
+	if err != nil {
+		c.replyBadRequest(ctx, fmt.Errorf("Request process failed."))
+	}
+	return
 }
 
 func (c *AbsenceController) GetReport(ctx *wasmplugin.EventContext) {
-
+	//TODO: сделать
 }
 
 func (c *AbsenceController) replyServerError(ctx *wasmplugin.EventContext, err error) {
@@ -193,6 +238,12 @@ func (c *AbsenceController) replyBadRequest(ctx *wasmplugin.EventContext, err er
 	})
 }
 
+func (c *AbsenceController) replyNotFound(ctx *wasmplugin.EventContext) {
+	ctx.JSON(401, map[string]string{
+		"error": "Entity not found",
+	})
+}
+
 func (c *AbsenceController) fallbackResult(ctx *wasmplugin.EventContext) {
 	ctx.JSON(200, models.AbsenceRequests{
 		Data:  nil,
@@ -200,4 +251,19 @@ func (c *AbsenceController) fallbackResult(ctx *wasmplugin.EventContext) {
 		Page:  0,
 		Size:  0,
 	})
+}
+
+func (c *AbsenceController) validateId(ctx *wasmplugin.EventContext) int64 {
+	strId := ctx.HTTP.Query["absence_id"]
+	if strId == "" {
+		c.replyBadRequest(ctx, fmt.Errorf("Absence id is required"))
+		return 0
+	}
+
+	id, err := strconv.ParseInt(strId, 10, 64)
+	if err != nil {
+		c.replyBadRequest(ctx, fmt.Errorf("Invalid ID format. Int is required."))
+		return 0
+	}
+	return id
 }
