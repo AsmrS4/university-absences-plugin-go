@@ -24,6 +24,8 @@ enter_date_to = "Enter the upper limit for filtering date gaps {dd.mm.yyyy}:"
 
 help_text = "📋 *Absence Bot Help*\n\nThe bot helps students submit absence requests and track their status.\n\n*Features:*\n• Create absence requests\n• Attach supporting documents\n• View request history\n• Track review status\n• Recall a request before processing\n• Extend an active request\n\n*Available commands:*\n/create_absence — create a new absence request\n/get_absences — list all submitted requests\n/get_approved — list approved requests\n/recall_absence — recall a request\n/extend_absence — extend an active request\n\nℹ️ TSU account authorization is required."
 
+help_teacher_text = "📋 *Absence Tracking Bot Info*\n\nThis bot helps instructors view student absences approved by the dean's office.\n\n*Bot features:*\n• Retrieve a summary of an approved student absence\n\nAvailable commands:\n\n /get_student_absences — find a student's absence in the system\n\nℹ️ Authorization via a TSU account is required."
+
 # Errors
 error_default = "An error occurred ❌. Please try again."
 save_file_failed = "File upload error 📤❌\n\nFailed to save the attached files; please try creating the request again."
