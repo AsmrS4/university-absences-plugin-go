@@ -88,7 +88,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.3.11",
+		Version: "1.3.17",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -105,6 +105,7 @@ func main() {
 			get_absences(),
 			get_approved_absences(),
 			recall_absence(),
+			extend_absence(),
 			get_student_absences(),
 
 			get_me_http(),
@@ -131,6 +132,7 @@ func help() wasmplugin.Trigger {
 			"ru": "Помощь",
 			"en": "Help",
 		},
+
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("absence_help").
 				LocalizedText(cat.L("help_text"), wasmplugin.StylePlain).
@@ -466,6 +468,60 @@ func get_student_absences() wasmplugin.Trigger {
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
+		},
+	}
+}
+
+func extend_absence() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "extend_absence",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Продлить пропуск",
+			"en": "Renew absence",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("absence_id").
+				LocalizedText(cat.L("absence_to_extend_list"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					absences, err := studentHandler.GetApprovedAbsences(cbCtx)
+					if err != nil || len(absences) == 0 {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("empty_absences")[cbCtx.Locale], "empty"),
+						}
+					}
+					opts := make([]wasmplugin.Option, len(absences))
+
+					for i, absence := range absences {
+						dateRange, _ := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
+						title := fmt.Sprintf("%s [%s]", cat.L(absence.Type)[cbCtx.Locale], dateRange)
+						opts[i] = wasmplugin.Opt(title, strconv.FormatInt(absence.ID, 10))
+					}
+					opts = append(opts, wasmplugin.Opt(cat.L("cancel")[cbCtx.Locale], "empty"))
+					return opts
+				}),
+			wasmplugin.NewStep("confirm_cancellation").
+				LocalizedText(cat.L("confirm_cancel_order"), wasmplugin.StyleHeader).
+				DynamicOptions("",
+					func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+						return []wasmplugin.Option{
+							wasmplugin.Opt(cat.L("yes")[cbCtx.Locale], "yes"),
+							wasmplugin.Opt(cat.L("no")[cbCtx.Locale], "no"),
+						}
+					},
+				).VisibleWhen(
+				wasmplugin.And(
+					wasmplugin.ParamNeq("absence_id", "empty"),
+					wasmplugin.ParamNeq("absence_id", ""),
+				),
+			),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceID := ctx.Param("absence_id")
+			if absenceID == "" || absenceID == "empty" {
+				return nil
+			}
+			return nil
 		},
 	}
 }

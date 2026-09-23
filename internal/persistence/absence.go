@@ -123,6 +123,7 @@ func (r *AbsenceRepo) FindApprovedAbsencesByStudent(studentID int64) ([]*models.
 		       COALESCE(rejection_reason, '') as rejection_reason, create_time
 		FROM absences
 		WHERE student_id = $1 AND application_status = 'approved'
+		AND date_to >= CURRENT_DATE
 		ORDER BY create_time DESC
 	`, studentID)
 	if err != nil {
