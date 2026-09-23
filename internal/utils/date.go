@@ -21,6 +21,12 @@ func CompareDates(dateFrom string, dateTo string) (bool, error) {
 	return !dateFromFormatted.After(dateToFormatted), nil
 }
 
+func IsDateFormatValid(strDate string) bool {
+	layout := "02.01.2006"
+	_, err := time.Parse(layout, strDate)
+	return err == nil
+}
+
 func ConvertDate(input string) (string, error) {
 	parts := strings.Split(input, ".")
 	if len(parts) != 3 {

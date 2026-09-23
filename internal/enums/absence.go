@@ -29,11 +29,45 @@ func ValidateStatus(absenceStatus string) error {
 	}
 }
 
+func IsStatusValid(status string) bool {
+	err := ValidateStatus(status)
+	return err == nil
+}
+
+func IsAbsenceTypeValid(absenceType string) bool {
+	err := ValidateAbsenceType(absenceType)
+	return err == nil
+}
+
 func ValidateAbsenceType(absenceType string) error {
 	switch AbsenceType(absenceType) {
 	case Medical, Sick, BusinessTrip, Study, Another:
 		return nil
 	default:
 		return fmt.Errorf("invalid absence type: %q", absenceType)
+	}
+}
+
+type EnumOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+func StatusOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(Pending), Label: "На рассмотрении"},
+		{Value: string(Approved), Label: "Одобрено"},
+		{Value: string(Recalled), Label: "Отозвано"},
+		{Value: string(Rejected), Label: "Отклонено"},
+	}
+}
+
+func TypeOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(Medical), Label: "Медицинский"},
+		{Value: string(Sick), Label: "Болезнь"},
+		{Value: string(BusinessTrip), Label: "Командировка"},
+		{Value: string(Study), Label: "Учёба"},
+		{Value: string(Another), Label: "Другое"},
 	}
 }

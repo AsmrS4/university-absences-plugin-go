@@ -44,6 +44,10 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 
 	dateFrom := ctx.Param(prefix + "date_from")
 	dateTo := ctx.Param(prefix + "date_to")
+	comment := ctx.Param(prefix + "comment")
+	if comment == "-" {
+		comment = ""
+	}
 
 	if dateFrom != "" && dateTo != "" {
 		res, err := utils.CompareDates(dateFrom, dateTo)
@@ -78,7 +82,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		AbsenceType: absence,
 		DateFrom:    dateFrom,
 		DateTo:      dateTo,
-		Comment:     ctx.Param(prefix + "comment"),
+		Comment:     comment,
 		Files:       files,
 	})
 
@@ -205,16 +209,19 @@ func (h *StudentHandler) processFiles(ctx *wasmplugin.EventContext) ([]*models.F
 		return nil, fmt.Errorf("files_attachments_count")
 	}
 	for _, f := range ctx.Files() {
+
 		data, err := ctx.FileReadAll(f.ID)
 		if err != nil {
 			exceptions.LogError(ctx, err)
 			continue
 		}
+
 		stored, err := ctx.FileStore(f.Name, f.MIMEType, f.FileType, data)
 		if err != nil {
 			exceptions.LogError(ctx, err)
-			continue
+			return nil, fmt.Errorf("save_file_failed")
 		}
+
 		files = append(files, &models.File{
 			ID:       stored.ID,
 			Name:     stored.Name,

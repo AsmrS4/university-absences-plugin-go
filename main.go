@@ -1,6 +1,7 @@
 package main
 
 import (
+	"absence-plugin/internal/enums"
 	"absence-plugin/internal/handlers"
 	"absence-plugin/internal/http"
 	"absence-plugin/internal/persistence"
@@ -87,7 +88,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.2.11",
+		Version: "1.3.6",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -159,7 +160,7 @@ func create_absence() wasmplugin.Trigger {
 				},
 			).
 			ValidateFunc(func(cbCtx *wasmplugin.CallbackContext) bool {
-				_, ok := absences[cbCtx.Input]
+				ok := enums.IsAbsenceTypeValid(absences[cbCtx.Input].ID)
 				return ok
 			}),
 	)
@@ -185,9 +186,17 @@ func create_absence() wasmplugin.Trigger {
 					return ctx.Params["absence_type"] == currentID
 				})
 			if field.Pattern != "" {
-				node = node.Validate(field.Pattern)
+				node = node.Validate(field.Pattern).ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
+					return utils.IsDateFormatValid(ctx.Input)
+				})
 			} else if field.Required {
 				node = node.Validate(`.+`)
+			} else if !field.Required {
+				node = node.DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					return []wasmplugin.Option{
+						wasmplugin.Opt(cat.L("skip")[cbCtx.Locale], "-"),
+					}
+				})
 			}
 			nodes = append(nodes, node)
 		}
@@ -361,10 +370,14 @@ func get_student_absences() wasmplugin.Trigger {
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("group_code").
 				LocalizedText(cat.L("enter_group_code"), wasmplugin.StylePlain).
+				Validate(`.+`).
 				Validate(`^[0-9]{6}$`),
 			wasmplugin.NewStep("student_fullname").
 				LocalizedText(cat.L("enter_fullname"), wasmplugin.StylePlain).
-				Validate(`.+`),
+				Validate(`.+`).
+				ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
+					return utils.ValidateFIO(ctx.Input)
+				}),
 			wasmplugin.NewStep("selected_student_id").
 				LocalizedText(cat.L("student_list"), wasmplugin.StylePlain).
 				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
@@ -389,10 +402,17 @@ func get_student_absences() wasmplugin.Trigger {
 					wasmplugin.ParamNeq("selected_student_id", "empty"),
 					wasmplugin.NewStep("filter_date_from").
 						LocalizedText(cat.L("enter_date_from"), wasmplugin.StylePlain).
-						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`),
+						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`).
+						ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
+							return utils.IsDateFormatValid(ctx.Input)
+						}),
+
 					wasmplugin.NewStep("filter_date_to").
 						LocalizedText(cat.L("enter_date_to"), wasmplugin.StylePlain).
-						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`),
+						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`).
+						ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
+							return utils.IsDateFormatValid(ctx.Input)
+						}),
 					wasmplugin.NewStep("absence_id").
 						LocalizedText(cat.L("absences_list"), wasmplugin.StylePlain).
 						DynamicOptions("", func(ctx *wasmplugin.CallbackContext) []wasmplugin.Option {
@@ -429,6 +449,7 @@ func get_me_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_me",
 		Description: "Получить данные об авторизованном пользователе",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/user/me",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -442,6 +463,7 @@ func get_absence_requests_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absences",
 		Description: "Получить список заявок на получение пропуска занятия(-ий)",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/all",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -455,6 +477,7 @@ func get_absences_history_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_history",
 		Description: "Получить историю пропусков занятия(-ий)",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/histoty",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -468,6 +491,7 @@ func get_foreign_absence_requests_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_foreign_absences",
 		Description: "Получить список заявок на получение пропуска занятия(-ий)(иностранные студенты)",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/foreign/all",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -481,6 +505,7 @@ func get_request_attachments() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_attachments",
 		Description: "Получить список приложенных документов к заявке",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/attachments",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -494,6 +519,7 @@ func get_absence_request_details_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_details",
 		Description: "Получить детали заявки",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/details",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -507,6 +533,7 @@ func approve_request_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_approve_request",
 		Description: "Одобрить получение пропуска",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/approve",
 		Methods:     []string{"POST"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -520,6 +547,7 @@ func reject_request_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_reject_request",
 		Description: "Отклонить получение пропуска",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/reject",
 		Methods:     []string{"DELETE"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -533,6 +561,7 @@ func get_report_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_report",
 		Description: "Получить отчет",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/report",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
@@ -546,9 +575,11 @@ func get_available_absence_types_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absence_types",
 		Description: "Получить доступные типы пропусков",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/types",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			ctx.JSON(200, enums.TypeOptions())
 			return nil
 		},
 	}
@@ -558,9 +589,11 @@ func get_available_absence_statuses_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absence_statuses",
 		Description: "Получить доступные статусы пропусков",
+		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/statuses",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
+			ctx.JSON(200, enums.StatusOptions())
 			return nil
 		},
 	}

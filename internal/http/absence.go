@@ -218,7 +218,7 @@ func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
 
 	err := c.absenceRepo.Approve(id)
 	if err != nil {
-		c.replyBadRequest(ctx, fmt.Errorf("Request process failed."))
+		c.replyBadRequest(ctx, fmt.Errorf("request process failed."))
 	}
 }
 

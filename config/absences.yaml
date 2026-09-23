@@ -110,7 +110,11 @@ types:
             pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
-            label: { ru: 'Укажите причину:', en: 'Enter a reason:' }
+            label:
+                {
+                    ru: 'Укажите причину (подробно опишите цель получения пропуска занятия(-ий))',
+                    en: 'Specify the reason (describe in detail the purpose of requesting permission to miss the class(es))',
+                }
             type: text
             required: true
       steps:
@@ -127,7 +131,7 @@ types:
           - name: date_from
             label:
                 {
-                    ru: 'Укажите дату начала(отсутствия) в следующем формате {дд.мм.гггг}',
+                    ru: 'Укажите дату начала (отсутствия) в следующем формате {дд.мм.гггг}',
                     en: 'Write absence start date {dd.mm.yyyy}',
                 }
             pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
@@ -135,13 +139,17 @@ types:
           - name: date_to
             label:
                 {
-                    ru: 'Укажите дату окончания(выхода) в следующем формате {дд.мм.гггг}',
+                    ru: 'Укажите дату окончания (выхода) в следующем формате {дд.мм.гггг}',
                     en: 'Write absence end date {dd.mm.yyyy}',
                 }
             pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
             required: true
           - name: comment
-            label: { ru: 'Укажите причину', en: 'Enter a absence reason' }
+            label:
+                {
+                    ru: 'Укажите причину (подробно опишите цель получения пропуска занятия(-ий))',
+                    en: 'Specify the reason (describe in detail the purpose of requesting permission to miss the class(es))',
+                }
             required: true
       steps:
           - field: date_from
