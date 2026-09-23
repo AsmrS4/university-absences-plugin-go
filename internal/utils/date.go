@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"absence-plugin/internal/models"
 	"fmt"
 	"strings"
 	"time"
@@ -49,6 +50,20 @@ func FormatDateRange(dateFrom, dateTo string) (string, error) {
 		return formatSingleDate(from), nil
 	}
 	return formatSingleDate(from) + " - " + formatSingleDate(to), nil
+}
+
+func IsAbsenceExpired(absence *models.Absence) bool {
+	if absence == nil || absence.DateTo == "" {
+		return true
+	}
+
+	dateTo, err := time.Parse(time.RFC3339, absence.DateTo)
+	if err != nil {
+		return true
+	}
+
+	today := time.Now().Truncate(24 * time.Hour)
+	return dateTo.Truncate(24 * time.Hour).Before(today)
 }
 
 func parseDate(s string) (time.Time, error) {
