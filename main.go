@@ -88,7 +88,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.3.6",
+		Version: "1.3.11",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -99,6 +99,8 @@ func main() {
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
 			help(),
+			help_teacher(),
+
 			create_absence(),
 			get_absences(),
 			get_approved_absences(),
@@ -132,6 +134,29 @@ func help() wasmplugin.Trigger {
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("absence_help").
 				LocalizedText(cat.L("help_text"), wasmplugin.StylePlain).
+				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
+					return []wasmplugin.Option{
+						wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"),
+					}
+				}),
+		},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			return nil
+		},
+	}
+}
+
+func help_teacher() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name: "help_absences_t",
+		Type: wasmplugin.TriggerMessenger,
+		Descriptions: map[string]string{
+			"ru": "Помощь(учитель)",
+			"en": "Help",
+		},
+		Nodes: []wasmplugin.Node{
+			wasmplugin.NewStep("absence_help").
+				LocalizedText(cat.L("help_teacher_text"), wasmplugin.StylePlain).
 				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
 					return []wasmplugin.Option{
 						wasmplugin.Opt(cat.L("go_back")[cbCtx.Locale], "empty"),
