@@ -53,7 +53,7 @@ func (r *AbsenceRepo) FindByID(ID int64) (*models.AbsenceJSON, error) {
 		SELECT a.id, a.student_id, a.application_type, a.date_from, a.date_to,
 		       COALESCE(a.related_to, 0) as related_to, a.application_status,
 		       COALESCE(a.rejection_reason, '') as rejection_reason, 
-			   COALESCE(a.comment, '') as comment, a.create_time
+			   COALESCE(a.comment, '') as comment, a.create_time,
 			   COALESCE(u.full_name, '') as student_fullname
 		FROM absences a
 		LEFT JOIN users u ON a.student_id = u.id

@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.3.17",
+		Version: "1.3.21",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -503,9 +503,18 @@ func extend_absence() wasmplugin.Trigger {
 				Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`).
 				ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
 					return utils.IsDateFormatValid(ctx.Input)
-				}),
+				}).
+				VisibleWhen(
+					wasmplugin.And(
+						wasmplugin.ParamNeq("absence_id", "empty"),
+						wasmplugin.ParamNeq("absence_id", ""),
+					)),
 			wasmplugin.NewStep("attachments").
-				LocalizedText(cat.L("upload_attachments"), wasmplugin.StylePlain),
+				LocalizedText(cat.L("upload_attachments"), wasmplugin.StylePlain).VisibleWhen(
+				wasmplugin.And(
+					wasmplugin.ParamNeq("absence_id", "empty"),
+					wasmplugin.ParamNeq("absence_id", ""),
+				)),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceID := ctx.Param("absence_id")

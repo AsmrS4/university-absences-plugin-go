@@ -127,10 +127,11 @@ func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
 
 	if err != nil {
 		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		exceptions.LogError(ctx, err)
 		return nil
 	}
 	if absence == nil {
-		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		exceptions.HandleError(ctx, h.cat, nil, "absence_not_found")
 		return nil
 	}
 
@@ -220,11 +221,12 @@ func (h *StudentHandler) buildMsg(absence *models.AbsenceJSON, ctx *wasmplugin.E
 		exceptions.LogError(ctx, err)
 		dateRange = absence.DateFrom + " - " + absence.DateTo
 	}
+
 	var typeName string
 	if absence.RelatedTo != 0 {
-		typeName = tr("absence_type_" + absence.Type)
-	} else {
 		typeName = tr("absence_extend_type_" + absence.Type)
+	} else {
+		typeName = tr("absence_type_" + absence.Type)
 	}
 
 	statusName := tr("absence_status_" + string(absence.Status))
