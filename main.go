@@ -38,7 +38,6 @@ var (
 	absenceRepo       *persistence.AbsenceRepo
 	absUC             *usecases.AbsenceUseCase
 	studentUC         *usecases.StudentUseCases
-	teacherUC         *usecases.TeacherUseCases
 	studentHandler    *handlers.StudentHandler
 	teacherHandler    *handlers.TeacherHandler
 	profileController *http.UserController
@@ -57,10 +56,9 @@ func initDependencies() error {
 
 	absUC = usecases.NewAbsenceUseCase(db, absenceRepo)
 	studentUC = usecases.NewStudentUseCases(db, userRepo)
-	teacherUC = usecases.NewTeacherUseCases(db, absenceRepo, userRepo)
 
 	studentHandler = handlers.NewStudentHandler(cat, studentUC, absUC, absences)
-	teacherHandler = handlers.NewTeacherHandler(cat, teacherUC, studentUC, absUC)
+	teacherHandler = handlers.NewTeacherHandler(cat, studentUC, absUC)
 
 	profileController = http.NewUserController()
 	absenceController = http.NewAbsenceController(userRepo, absenceRepo, profileController)

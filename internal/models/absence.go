@@ -28,6 +28,20 @@ type AbsenceAttachment struct {
 	UploadedAt    string `db:"uploaded_at" json:"uploaded_at"`
 }
 
+type AbsenceJSON struct {
+	ID              int64               `json:"id"`
+	StudentID       int64               `json:"student_id"`
+	StudentFullname string              `json:"student_fullname"`
+	Type            string              `json:"application_type"`
+	DateFrom        string              `json:"date_from"`
+	DateTo          string              `json:"date_to"`
+	RelatedTo       int64               `json:"related_to"`
+	Status          enums.AbsenceStatus `json:"application_status"`
+	Comment         string              `json:"comment"`
+	RejectionReason string              `json:"rejection_reason"`
+	CreateTime      string              `json:"create_time"`
+}
+
 type AbsenceType struct {
 	ID             string
 	Name           string

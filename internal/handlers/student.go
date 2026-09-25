@@ -182,7 +182,7 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 	return nil
 }
 
-func (h *StudentHandler) buildMsg(absence *models.Absence, ctx *wasmplugin.EventContext) string {
+func (h *StudentHandler) buildMsg(absence *models.AbsenceJSON, ctx *wasmplugin.EventContext) string {
 	tr := h.cat.Tr(ctx.Locale())
 	dateRange, err := utils.FormatDateRange(absence.DateFrom, absence.DateTo)
 	if err != nil {

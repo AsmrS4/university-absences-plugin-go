@@ -99,7 +99,7 @@ func (uc *AbsenceUseCase) GetApproved(ctx *wasmplugin.CallbackContext) ([]*model
 	return absences, nil
 }
 
-func (uc *AbsenceUseCase) GetAbsenceDetails(id int64) (*models.Absence, error) {
+func (uc *AbsenceUseCase) GetAbsenceDetails(id int64) (*models.AbsenceJSON, error) {
 	absence, err := uc.repo.FindByID(id)
 	if err != nil {
 		return nil, err

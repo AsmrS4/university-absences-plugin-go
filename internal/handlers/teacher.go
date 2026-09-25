@@ -10,13 +10,12 @@ import (
 
 type TeacherHandler struct {
 	cat   *wasmplugin.Catalog
-	uc    *usecases.TeacherUseCases
 	suc   *usecases.StudentUseCases
 	absUC *usecases.AbsenceUseCase
 }
 
-func NewTeacherHandler(cat *wasmplugin.Catalog, uc *usecases.TeacherUseCases, suc *usecases.StudentUseCases, absUC *usecases.AbsenceUseCase) *TeacherHandler {
-	return &TeacherHandler{cat: cat, uc: uc, suc: suc, absUC: absUC}
+func NewTeacherHandler(cat *wasmplugin.Catalog, suc *usecases.StudentUseCases, absUC *usecases.AbsenceUseCase) *TeacherHandler {
+	return &TeacherHandler{cat: cat, suc: suc, absUC: absUC}
 }
 
 func (th *TeacherHandler) FindStudents(ctx *wasmplugin.CallbackContext) ([]models.UserKeyboardView, error) {

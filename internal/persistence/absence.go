@@ -47,15 +47,17 @@ func (r *AbsenceRepo) SaveAbsenceAttachmentsTx(tx *sql.Tx, absenceID int64, atta
 	return nil
 }
 
-func (r *AbsenceRepo) FindByID(ID int64) (*models.Absence, error) {
-	var a models.Absence
+func (r *AbsenceRepo) FindByID(ID int64) (*models.AbsenceJSON, error) {
+	var a models.AbsenceJSON
 	err := r.db.QueryRow(`
-		SELECT id, student_id, application_type, date_from, date_to,
-		       COALESCE(related_to, 0) as related_to, application_status,
-		       COALESCE(rejection_reason, '') as rejection_reason, create_time
-		FROM absences
-		WHERE id = $1
-	`, ID).Scan(
+		SELECT a.id, a.student_id, a.application_type, a.date_from, a.date_to,
+		       COALESCE(a.related_to, 0) as related_to, a.application_status,
+		       COALESCE(a.rejection_reason, '') as rejection_reason, 
+			   COALESCE(a.comment, '') as comment, a.create_time
+			   COALESCE(u.full_name, '') as student_fullname
+		FROM absences a
+		LEFT JOIN users u ON a.student_id = u.id
+		WHERE a.id = $1`, ID).Scan(
 		&a.ID,
 		&a.StudentID,
 		&a.Type,
@@ -64,7 +66,9 @@ func (r *AbsenceRepo) FindByID(ID int64) (*models.Absence, error) {
 		&a.RelatedTo,
 		&a.Status,
 		&a.RejectionReason,
+		&a.Comment,
 		&a.CreateTime,
+		&a.StudentFullname,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
