@@ -498,27 +498,21 @@ func extend_absence() wasmplugin.Trigger {
 					opts = append(opts, wasmplugin.Opt(cat.L("cancel")[cbCtx.Locale], "empty"))
 					return opts
 				}),
-			wasmplugin.NewStep("confirm_cancellation").
-				LocalizedText(cat.L("confirm_cancel_order"), wasmplugin.StyleHeader).
-				DynamicOptions("",
-					func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
-						return []wasmplugin.Option{
-							wasmplugin.Opt(cat.L("yes")[cbCtx.Locale], "yes"),
-							wasmplugin.Opt(cat.L("no")[cbCtx.Locale], "no"),
-						}
-					},
-				).VisibleWhen(
-				wasmplugin.And(
-					wasmplugin.ParamNeq("absence_id", "empty"),
-					wasmplugin.ParamNeq("absence_id", ""),
-				),
-			),
+			wasmplugin.NewStep("filter_date_to").
+				LocalizedText(cat.L("enter_date_to"), wasmplugin.StylePlain).
+				Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`).
+				ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
+					return utils.IsDateFormatValid(ctx.Input)
+				}),
+			wasmplugin.NewStep("attachments").
+				LocalizedText(cat.L("upload_attachments"), wasmplugin.StylePlain),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceID := ctx.Param("absence_id")
 			if absenceID == "" || absenceID == "empty" {
 				return nil
 			}
+			studentHandler.ExtendAbsence(ctx)
 			return nil
 		},
 	}

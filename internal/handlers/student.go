@@ -7,6 +7,7 @@ import (
 	"absence-plugin/internal/utils"
 	"fmt"
 	"strconv"
+	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
@@ -45,6 +46,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 	dateFrom := ctx.Param(prefix + "date_from")
 	dateTo := ctx.Param(prefix + "date_to")
 	comment := ctx.Param(prefix + "comment")
+	comment = strings.TrimSpace(comment)
 	if comment == "-" {
 		comment = ""
 	}
@@ -164,6 +166,9 @@ func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) erro
 
 func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 	absenceID := ctx.Param("absence_id")
+	comment := ctx.Param("comment")
+	dateToParam := ctx.Param("filter_date_to")
+	dateTo, _ := utils.ConvertDate(dateToParam)
 
 	id, err := strconv.ParseInt(absenceID, 10, 64)
 	if err != nil {
@@ -171,10 +176,36 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 		return nil
 	}
 
-	err = h.absUC.ExtendAbsenceRequest(id)
+	comment = strings.TrimSpace(comment)
+	if comment == "-" {
+		comment = ""
+	}
+
+	files, err := h.processFiles(ctx)
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
+		return nil
+	}
+
+	absence, _ := h.absUC.GetAbsenceDetails(id)
+
+	if absence.Status != "approved" {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("absence_not_approved")))
+		return nil
+	}
+
+	_, err = h.absUC.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
+		StudentID:   ctx.Messenger.UserID,
+		AbsenceType: absence.Type,
+		DateFrom:    absence.DateFrom,
+		DateTo:      dateTo,
+		Comment:     comment,
+		Files:       files,
+	})
+
+	if err != nil {
 		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, nil, "error_default")
 		return nil
 	}
 
@@ -189,8 +220,13 @@ func (h *StudentHandler) buildMsg(absence *models.AbsenceJSON, ctx *wasmplugin.E
 		exceptions.LogError(ctx, err)
 		dateRange = absence.DateFrom + " - " + absence.DateTo
 	}
+	var typeName string
+	if absence.RelatedTo != 0 {
+		typeName = tr("absence_type_" + absence.Type)
+	} else {
+		typeName = tr("absence_extend_type_" + absence.Type)
+	}
 
-	typeName := tr("absence_type_" + absence.Type)
 	statusName := tr("absence_status_" + string(absence.Status))
 
 	createTime, err := utils.FormatDateRange(absence.CreateTime, absence.CreateTime)

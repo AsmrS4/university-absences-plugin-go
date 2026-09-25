@@ -41,6 +41,7 @@ invalid_dates = "You entered invalid dates 📅❌\n\nThe pass start date cannot
 failed_save_files = "File upload error 📤❌\n\nUnable to process the attached files; please try creating the request again."
 files_attachments_count = "More than 3 files received ⚠️\n\nThe request creation process has been stopped."
 invalid_file_format = "The uploaded file is invalid ⚠️ \n\nA photo or scan of the document is required. The application process has been halted."
+absence_not_approved = "The specified absence was not approved by the dean's office ⚠️."
 
 # Successful responses
 empty_approved_absences = "You do not have any approved absence applications."
@@ -67,6 +68,12 @@ absence_type_medical = "Medical appointment"
 absence_type_business_trip = "Business trip"
 absence_type_study = "University activity"
 absence_type_another = "Another"
+
+absence_extend_type_sick = "Due to illness(Extension)"
+absence_extend_type_medical = "Medical appointment(Extension)"
+absence_extend_type_business_trip = "Business trip(Extension)"
+absence_extend_type_study = "University activity(Extension)"
+absence_extend_type_another = "Another(Extension)"
 
 absence_status_pending = "Pending"
 absence_status_approved = "Approved by dean"

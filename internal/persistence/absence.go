@@ -205,7 +205,7 @@ func (r *AbsenceRepo) FindApprovedAbsencesByStudentAndPeriod(studentID int64, da
 }
 
 func (r *AbsenceRepo) RecallAbsence(id int64) error {
-	_, err := r.db.Exec(`UPDATE absences SET application_status = 'recalled' WHERE id = $1`, id)
+	_, err := r.db.Exec(`UPDATE absences SET application_status = 'recalled' WHERE id = $1 and application_status = 'pending'`, id)
 	return err
 }
 
