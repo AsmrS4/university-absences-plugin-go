@@ -201,6 +201,15 @@ func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) 
 		return
 	}
 
+	for idx, file := range attachments {
+		url, err := ctx.FileURL(file.FileID)
+		if err != nil {
+			attachments[idx].StorageURL = ""
+			continue
+		}
+		attachments[idx].StorageURL = url
+	}
+
 	ctx.JSON(200, attachments)
 
 }

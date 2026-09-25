@@ -65,9 +65,9 @@ type File struct {
 }
 
 type AbsenceRequests struct {
-	Data  []*Absence `json:"data"`
-	Total int        `json:"total"`
-	Count int        `json:"count"`
-	Page  int        `json:"page"`
-	Size  int        `json:"size"`
+	Data  []*AbsenceJSON `json:"data"`
+	Total int            `json:"total"`
+	Count int            `json:"count"`
+	Page  int            `json:"page"`
+	Size  int            `json:"size"`
 }

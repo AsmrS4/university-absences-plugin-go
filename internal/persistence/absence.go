@@ -213,7 +213,7 @@ func (r *AbsenceRepo) ExtendAbsence(id int64) error {
 	return nil
 }
 
-func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
+func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models.AbsenceJSON, error) {
 	var (
 		args  []any
 		where []string
@@ -262,6 +262,7 @@ func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models
 		SELECT
 			a.id,
 			a.student_id,
+			u.full_name,
 			a.application_type,
 			a.date_from,
 			a.date_to,
@@ -281,12 +282,13 @@ func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models
 	}
 	defer rows.Close()
 
-	absences := make([]*models.Absence, 0)
+	absences := make([]*models.AbsenceJSON, 0)
 	for rows.Next() {
-		var a models.Absence
+		var a models.AbsenceJSON
 		if err := rows.Scan(
 			&a.ID,
 			&a.StudentID,
+			&a.StudentFullname,
 			&a.Type,
 			&a.DateFrom,
 			&a.DateTo,
@@ -305,7 +307,7 @@ func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models
 	return absences, nil
 }
 
-func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {
+func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]*models.AbsenceJSON, error) {
 	var (
 		args  []any
 		where []string
@@ -354,6 +356,7 @@ func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]
 		SELECT
 			a.id,
 			a.student_id,
+			u.full_name,
 			a.application_type,
 			a.date_from,
 			a.date_to,
@@ -373,12 +376,13 @@ func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]
 	}
 	defer rows.Close()
 
-	absences := make([]*models.Absence, 0)
+	absences := make([]*models.AbsenceJSON, 0)
 	for rows.Next() {
-		var a models.Absence
+		var a models.AbsenceJSON
 		if err := rows.Scan(
 			&a.ID,
 			&a.StudentID,
+			&a.StudentFullname,
 			&a.Type,
 			&a.DateFrom,
 			&a.DateTo,
@@ -397,7 +401,7 @@ func (r *AbsenceRepo) FindForeignAbsenceByParams(params models.FilterParams) ([]
 	return absences, nil
 }
 
-func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]*models.Absence, error) {
+func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]*models.AbsenceJSON, error) {
 	var (
 		args  []any
 		where []string
@@ -445,6 +449,7 @@ func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]
 		SELECT
 			a.id,
 			a.student_id,
+			u.full_name,
 			a.application_type,
 			a.date_from,
 			a.date_to,
@@ -464,12 +469,13 @@ func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]
 	}
 	defer rows.Close()
 
-	absences := make([]*models.Absence, 0)
+	absences := make([]*models.AbsenceJSON, 0)
 	for rows.Next() {
-		var a models.Absence
+		var a models.AbsenceJSON
 		if err := rows.Scan(
 			&a.ID,
 			&a.StudentID,
+			&a.StudentFullname,
 			&a.Type,
 			&a.DateFrom,
 			&a.DateTo,
@@ -488,8 +494,35 @@ func (r *AbsenceRepo) FindAbsenceHistoryByParams(params models.FilterParams) ([]
 	return absences, nil
 }
 
-func (r *AbsenceRepo) FindAbsenceAttachments(id int64) ([]*models.AbsenceAttachment, error) {
-	return nil, nil
+func (r *AbsenceRepo) FindAbsenceAttachments(id int64) ([]models.AbsenceAttachment, error) {
+	rows, err := r.db.Query(`
+		SELECT id, file_id, file_name, mime_type, file_type, uploaded_at
+		FROM absence_attachments
+		WHERE application_id = $1
+		ORDER BY uploaded_at DESC
+	`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var attachments []models.AbsenceAttachment
+	for rows.Next() {
+		var att models.AbsenceAttachment
+		err := rows.Scan(
+			&att.ID,
+			&att.FileID,
+			&att.FileName,
+			&att.MIMEType,
+			&att.FileType,
+			&att.UploadedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		attachments = append(attachments, att)
+	}
+	return attachments, rows.Err()
 }
 
 func (r *AbsenceRepo) Approve(id int64) error {
