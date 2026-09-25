@@ -28,6 +28,7 @@ func (uc *AbsenceUseCase) SaveAbsenceRequest(ctx *wasmplugin.EventContext, req m
 		Type:      req.AbsenceType,
 		DateFrom:  req.DateFrom,
 		DateTo:    req.DateTo,
+		Comment:   req.Comment,
 		Status:    enums.Pending,
 	}
 
@@ -108,6 +109,13 @@ func (uc *AbsenceUseCase) GetAbsenceDetails(id int64) (*models.Absence, error) {
 
 func (uc *AbsenceUseCase) RecallAbsenceRequest(id int64) error {
 	if err := uc.repo.RecallAbsence(id); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (uc *AbsenceUseCase) ExtendAbsenceRequest(id int64) error {
+	if err := uc.repo.ExtendAbsence(id); err != nil {
 		return err
 	}
 	return nil

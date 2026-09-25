@@ -20,10 +20,10 @@ func (r *AbsenceRepo) SaveAbsenceTx(tx *sql.Tx, a *models.Absence) (int64, error
 	var id int64
 	err := tx.QueryRow(`
         INSERT INTO absences (
-            student_id, application_type, date_from, date_to, application_status
-        ) VALUES ($1, $2, $3, $4, $5)
+            student_id, application_type, date_from, date_to, comment, application_status
+        ) VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING id
-    `, a.StudentID, a.Type, a.DateFrom, a.DateTo, a.Status).Scan(&id)
+    `, a.StudentID, a.Type, a.DateFrom, a.DateTo, a.Comment, a.Status).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("insert absence: %w", err)
 	}
@@ -203,6 +203,10 @@ func (r *AbsenceRepo) FindApprovedAbsencesByStudentAndPeriod(studentID int64, da
 func (r *AbsenceRepo) RecallAbsence(id int64) error {
 	_, err := r.db.Exec(`UPDATE absences SET application_status = 'recalled' WHERE id = $1`, id)
 	return err
+}
+
+func (r *AbsenceRepo) ExtendAbsence(id int64) error {
+	return nil
 }
 
 func (r *AbsenceRepo) FindAbsenceByParams(params models.FilterParams) ([]*models.Absence, error) {

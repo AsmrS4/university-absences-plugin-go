@@ -12,6 +12,7 @@ type Absence struct {
 	DateTo          string              `db:"date_to" json:"date_to"`
 	RelatedTo       int64               `db:"related_to" json:"related_to"`
 	Status          enums.AbsenceStatus `db:"application_status" json:"application_status"`
+	Comment         string              `db:"comment" json:"comment"`
 	RejectionReason string              `db:"rejection_reason" json:"rejection_reason"`
 	CreateTime      string              `db:"create_time" json:"create_time"`
 }

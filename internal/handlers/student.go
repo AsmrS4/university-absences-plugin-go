@@ -115,13 +115,13 @@ func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.CallbackContext) ([
 func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
 	absenceID := ctx.Param("absence_id")
 
-	ID, err := strconv.ParseInt(absenceID, 10, 64)
+	id, err := strconv.ParseInt(absenceID, 10, 64)
 	if err != nil {
 		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
 		return nil
 	}
 
-	absence, err := h.absUC.GetAbsenceDetails(ID)
+	absence, err := h.absUC.GetAbsenceDetails(id)
 
 	if err != nil {
 		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
@@ -144,14 +144,14 @@ func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) erro
 	}
 
 	absenceID := ctx.Param("absence_id")
-	ID, err := strconv.ParseInt(absenceID, 10, 64)
+	id, err := strconv.ParseInt(absenceID, 10, 64)
 	if err != nil {
 		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
 		exceptions.LogError(ctx, err)
 		return nil
 	}
 
-	err = h.absUC.RecallAbsenceRequest(ID)
+	err = h.absUC.RecallAbsenceRequest(id)
 	if err != nil {
 		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
 		exceptions.LogError(ctx, err)
@@ -163,6 +163,22 @@ func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) erro
 }
 
 func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
+	absenceID := ctx.Param("absence_id")
+
+	id, err := strconv.ParseInt(absenceID, 10, 64)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
+		return nil
+	}
+
+	err = h.absUC.ExtendAbsenceRequest(id)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
+		exceptions.LogError(ctx, err)
+		return nil
+	}
+
+	ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("extend_created")))
 	return nil
 }
 
