@@ -1,15 +1,38 @@
 package http
 
 import (
+	"absence-plugin/internal/persistence"
 	"fmt"
+	"strconv"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
 
-type UserController struct{}
+type UserController struct {
+	userRepo *persistence.UserRepo
+}
 
-func NewUserController() *UserController {
-	return &UserController{}
+func NewUserController(userRepo *persistence.UserRepo) *UserController {
+	return &UserController{userRepo: userRepo}
+}
+
+func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
+	authorized := c.СheckAuthorization(ctx)
+	if !authorized {
+		return
+	}
+
+	strID := ctx.HTTP.Query["student_id"]
+	id, err := strconv.ParseInt(strID, 10, 64)
+	if err != nil {
+		c.replyServerError(ctx, err)
+	}
+
+	details, err := c.userRepo.FindStudentDetails(id)
+	if err != nil {
+		c.replyServerError(ctx, err)
+	}
+	ctx.JSON(200, details)
 }
 
 func (c *UserController) GetCurrentProfile(ctx *wasmplugin.EventContext) {

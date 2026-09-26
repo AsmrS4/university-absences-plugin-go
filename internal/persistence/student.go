@@ -3,6 +3,7 @@ package persistence
 import (
 	"absence-plugin/internal/models"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -106,6 +107,40 @@ func (r *UserRepo) SaveOrUpdateUser(user *models.User, positions []models.UserPo
 	}
 
 	return changed, nil
+}
+
+func (r *UserRepo) FindStudentDetails(id int64) (*models.StudentDetails, error) {
+	query := `
+		SELECT 
+			u.user_id,
+			u.status,
+			u.faculty_name,
+			u.position_type,
+			u.nationality_type,
+			u.group_code
+		FROM user_positions u
+		WHERE u.user_id = $1
+		AND u.position_type = 'student' LIMIT 1
+	`
+
+	var details models.StudentDetails
+	err := r.db.QueryRow(query, id).Scan(
+		&details.StudentID,
+		&details.Status,
+		&details.FacultyName,
+		&details.PositionType,
+		&details.NationalityType,
+		&details.GroupCode,
+	)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &details, nil
 }
 
 func (r *UserRepo) FindByGroupCodeAndName(groupCode string, studentName string) ([]models.UserKeyboardView, error) {

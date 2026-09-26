@@ -40,7 +40,7 @@ var (
 	studentUC         *usecases.StudentUseCases
 	studentHandler    *handlers.StudentHandler
 	teacherHandler    *handlers.TeacherHandler
-	profileController *http.UserController
+	userController    *http.UserController
 	absenceController *http.AbsenceController
 )
 
@@ -60,8 +60,8 @@ func initDependencies() error {
 	studentHandler = handlers.NewStudentHandler(cat, studentUC, absUC, absences)
 	teacherHandler = handlers.NewTeacherHandler(cat, studentUC, absUC)
 
-	profileController = http.NewUserController()
-	absenceController = http.NewAbsenceController(userRepo, absenceRepo, profileController)
+	userController = http.NewUserController(userRepo)
+	absenceController = http.NewAbsenceController(userRepo, absenceRepo, userController)
 	return nil
 }
 
@@ -112,6 +112,7 @@ func main() {
 			get_absences_history_http(),
 			get_absence_requests_http(),
 			get_request_attachments(),
+			get_student_details_http(),
 			approve_request_http(),
 			reject_request_http(),
 			//get_report_http(),
@@ -535,7 +536,7 @@ func get_me_http() wasmplugin.Trigger {
 		Path:        "/api/user/me",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-			profileController.GetCurrentProfile(ctx)
+			userController.GetCurrentProfile(ctx)
 			return nil
 		},
 	}
@@ -662,6 +663,20 @@ func get_available_absence_types_http() wasmplugin.Trigger {
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			ctx.JSON(200, enums.TypeOptions())
+			return nil
+		},
+	}
+}
+
+func get_student_details_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_student_details",
+		Description: "Получить данные о студенте",
+		Type:        wasmplugin.TriggerHTTP,
+		Path:        "/api/absence/student",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			userController.GetStudentDetails(ctx)
 			return nil
 		},
 	}

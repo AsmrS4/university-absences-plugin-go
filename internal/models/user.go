@@ -26,7 +26,16 @@ type UserPosition struct {
 	GroupName       string `db:"group_name" json:"group_name"`
 }
 
+type StudentDetails struct {
+	StudentID       int64  `json:"user_id"`
+	Status          string `db:"status" json:"status"`
+	FacultyName     string `db:"faculty_name" json:"faculty_name"`
+	PositionType    string `db:"position_type" json:"position_type"`
+	NationalityType string `db:"nationality_type" json:"nationality_type"`
+	GroupCode       string `db:"group_code" json:"group_code"`
+}
+
 type UserKeyboardView struct {
-	UserID 		int64 
-	FullName 	string
+	UserID   int64
+	FullName string
 }
