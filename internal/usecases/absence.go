@@ -114,13 +114,6 @@ func (uc *AbsenceUseCase) RecallAbsenceRequest(id int64) error {
 	return nil
 }
 
-func (uc *AbsenceUseCase) ExtendAbsenceRequest(id int64) error {
-	if err := uc.repo.ExtendAbsence(id); err != nil {
-		return err
-	}
-	return nil
-}
-
 func (uc *AbsenceUseCase) FindByStudentAndDatePeriod(studentID int64, dateFrom string, dateTo string) ([]*models.Absence, error) {
 	dateFrom, _ = utils.ConvertDate(dateFrom)
 	dateTo, _ = utils.ConvertDate(dateTo)

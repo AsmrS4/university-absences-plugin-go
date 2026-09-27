@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.3.21",
+		Version: "1.3.24",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -109,6 +109,7 @@ func main() {
 			get_me_http(),
 			get_absence_request_details_http(),
 			get_foreign_absence_requests_http(),
+			get_to_extend_http(),
 			get_absences_history_http(),
 			get_absence_requests_http(),
 			get_request_attachments(),
@@ -561,7 +562,7 @@ func get_absences_history_http() wasmplugin.Trigger {
 		Name:        "api_get_history",
 		Description: "Получить историю пропусков занятия(-ий)",
 		Type:        wasmplugin.TriggerHTTP,
-		Path:        "/api/absence/histoty",
+		Path:        "/api/absence/history",
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceController.GetAbsenceHistoryRequests(ctx)
@@ -607,6 +608,20 @@ func get_absence_request_details_http() wasmplugin.Trigger {
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceController.GetAbsenceDetails(ctx)
+			return nil
+		},
+	}
+}
+
+func get_to_extend_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_details",
+		Description: "Получить детали заявки",
+		Type:        wasmplugin.TriggerHTTP,
+		Path:        "/api/absence/extend",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.GetAbsenceToExtend(ctx)
 			return nil
 		},
 	}
