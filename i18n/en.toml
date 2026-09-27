@@ -79,3 +79,8 @@ absence_status_pending = "Pending"
 absence_status_approved = "Approved by dean"
 absence_status_rejected = "Rejected by dean"
 absence_status_recalled = "Recalled by student"
+
+changed_to_rejected = "🔔 Pass request #%d rejected❌\n\nService: Pass tracking system\n\nReason:\n%s"
+changed_to_done = "🔔 Absence #%d approved✅\n\nService: Absence tracking log\n\n*If you reported an absence for a class (or classes) in the past (e.g., last week), it will not appear in the list of approved absences."
+
+open = "To plugins"

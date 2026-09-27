@@ -4,11 +4,13 @@ import (
 	"absence-plugin/internal/enums"
 	"absence-plugin/internal/handlers"
 	"absence-plugin/internal/http"
+	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
 	"absence-plugin/internal/usecases"
 	"absence-plugin/internal/utils"
 	"database/sql"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strconv"
@@ -65,8 +67,6 @@ func initDependencies() error {
 	return nil
 }
 
-//TODO: добавить проверку ролей и сокрытие команд
-
 func main() {
 	if err := initDependencies(); err != nil {
 		log.Fatalf("init failed: %v", err)
@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.3.24",
+		Version: "1.4.1",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -97,18 +97,17 @@ func main() {
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
 			help(),
-			help_teacher(),
-
 			create_absence(),
 			get_absences(),
 			get_approved_absences(),
 			recall_absence(),
 			extend_absence(),
+
+			help_teacher(),
 			get_student_absences(),
 
 			get_me_http(),
 			get_absence_request_details_http(),
-			get_foreign_absence_requests_http(),
 			get_to_extend_http(),
 			get_absences_history_http(),
 			get_absence_requests_http(),
@@ -116,10 +115,11 @@ func main() {
 			get_student_details_http(),
 			approve_request_http(),
 			reject_request_http(),
-			//get_report_http(),
 
 			get_available_absence_types_http(),
 			get_available_absence_statuses_http(),
+
+			notify(),
 		},
 	})
 }
@@ -132,7 +132,6 @@ func help() wasmplugin.Trigger {
 			"ru": "Помощь",
 			"en": "Help",
 		},
-
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("absence_help").
 				LocalizedText(cat.L("help_text"), wasmplugin.StylePlain).
@@ -571,20 +570,6 @@ func get_absences_history_http() wasmplugin.Trigger {
 	}
 }
 
-func get_foreign_absence_requests_http() wasmplugin.Trigger {
-	return wasmplugin.Trigger{
-		Name:        "api_get_foreign_absences",
-		Description: "Получить список заявок на получение пропуска занятия(-ий)(иностранные студенты)",
-		Type:        wasmplugin.TriggerHTTP,
-		Path:        "/api/absence/foreign/all",
-		Methods:     []string{"GET"},
-		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceController.GetAbsenceForeignRequests(ctx)
-			return nil
-		},
-	}
-}
-
 func get_request_attachments() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_attachments",
@@ -615,8 +600,8 @@ func get_absence_request_details_http() wasmplugin.Trigger {
 
 func get_to_extend_http() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
-		Name:        "api_get_details",
-		Description: "Получить детали заявки",
+		Name:        "api_get_to_extension",
+		Description: "Получить зявки на продление",
 		Type:        wasmplugin.TriggerHTTP,
 		Path:        "/api/absence/extend",
 		Methods:     []string{"GET"},
@@ -650,20 +635,6 @@ func reject_request_http() wasmplugin.Trigger {
 		Methods:     []string{"DELETE"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceController.Reject(ctx)
-			return nil
-		},
-	}
-}
-
-func get_report_http() wasmplugin.Trigger {
-	return wasmplugin.Trigger{
-		Name:        "api_get_report",
-		Description: "Получить отчет",
-		Type:        wasmplugin.TriggerHTTP,
-		Path:        "/api/absence/report",
-		Methods:     []string{"GET"},
-		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceController.GetReport(ctx)
 			return nil
 		},
 	}
@@ -707,6 +678,39 @@ func get_available_absence_statuses_http() wasmplugin.Trigger {
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			ctx.JSON(200, enums.StatusOptions())
 			return nil
+		},
+	}
+}
+
+func notify() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:  "on_change_status",
+		Type:  wasmplugin.TriggerEvent,
+		Topic: "absence.change",
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			var payload models.AbsenceStatusEvent
+			if err := json.Unmarshal(ctx.Event.Payload, &payload); err != nil {
+				ctx.LogError(fmt.Sprintf("notification listener error: %s", err.Error()))
+				return nil
+			}
+
+			tr := cat.Tr(payload.Locale)
+
+			var message string
+
+			if payload.Reason != "" {
+				message = fmt.Sprintf(tr(payload.MessageKey), payload.AbsenceID, payload.Reason)
+			} else {
+				message = fmt.Sprintf(tr(payload.MessageKey), payload.AbsenceID)
+			}
+			msg := wasmplugin.NewMessage(message).Options("",
+				wasmplugin.Opt(tr("open"), "/plugins"))
+
+			return ctx.NotifyRecipients().
+				User(payload.UserID).
+				Message(msg).
+				Priority(wasmplugin.PriorityNormal).
+				Send()
 		},
 	}
 }

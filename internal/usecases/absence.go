@@ -27,6 +27,7 @@ func (uc *AbsenceUseCase) SaveAbsenceRequest(ctx *wasmplugin.EventContext, req m
 		StudentID: req.StudentID,
 		Type:      req.AbsenceType,
 		DateFrom:  req.DateFrom,
+		RelatedTo: req.RelatedTo,
 		DateTo:    req.DateTo,
 		Comment:   req.Comment,
 		Status:    enums.Pending,

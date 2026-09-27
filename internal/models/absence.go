@@ -53,6 +53,7 @@ type CreateAbsenceRequest struct {
 	AbsenceType string
 	DateFrom    string
 	DateTo      string
+	RelatedTo   int64
 	Comment     string
 	Files       []*File
 }

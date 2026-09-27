@@ -40,6 +40,9 @@ func IsAbsenceTypeValid(absenceType string) bool {
 }
 
 func ValidateAbsenceType(absenceType string) error {
+	if absenceType == "" {
+		return nil
+	}
 	switch AbsenceType(absenceType) {
 	case Medical, Sick, BusinessTrip, Study, Another:
 		return nil

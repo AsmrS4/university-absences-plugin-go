@@ -83,6 +83,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		StudentID:   studentID,
 		AbsenceType: absence,
 		DateFrom:    dateFrom,
+		RelatedTo:   0,
 		DateTo:      dateTo,
 		Comment:     comment,
 		Files:       files,
@@ -182,16 +183,15 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 		comment = ""
 	}
 
-	files, err := h.processFiles(ctx)
-	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
+	absence, _ := h.absUC.GetAbsenceDetails(id)
+	if absence.Status != "approved" {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("absence_not_approved")))
 		return nil
 	}
 
-	absence, _ := h.absUC.GetAbsenceDetails(id)
-
-	if absence.Status != "approved" {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("absence_not_approved")))
+	files, err := h.processFiles(ctx)
+	if err != nil {
+		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
 		return nil
 	}
 
@@ -199,6 +199,7 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 		StudentID:   ctx.Messenger.UserID,
 		AbsenceType: absence.Type,
 		DateFrom:    absence.DateFrom,
+		RelatedTo:   id,
 		DateTo:      dateTo,
 		Comment:     comment,
 		Files:       files,

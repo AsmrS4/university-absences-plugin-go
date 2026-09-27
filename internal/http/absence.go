@@ -1,6 +1,7 @@
 package http
 
 import (
+	"absence-plugin/internal/constants"
 	"absence-plugin/internal/enums"
 	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
@@ -51,9 +52,10 @@ func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
 	err = enums.ValidateAbsenceType(params.Type)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
+		return
 	}
 
-	absences, err := c.absenceRepo.FindAbsenceByParams(params)
+	absences, total, err := c.absenceRepo.FindAbsenceByParams(params)
 	if err != nil {
 		c.replyServerError(ctx, err)
 		return
@@ -63,11 +65,20 @@ func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
 		return
 	}
 
+	count := 0
+	if pagination["size"] > 0 {
+		count = int(total) / int(pagination["size"])
+		if int(total)%int(pagination["size"]) != 0 {
+			count++
+		}
+	}
+
 	ctx.JSON(200, models.AbsenceRequests{
 		Data:  absences,
-		Total: len(absences),
+		Total: int(total),
+		Count: count,
 		Size:  pagination["size"],
-		Page:  pagination["page"],
+		Page:  pagination["page"] + 1,
 	})
 }
 
@@ -91,15 +102,16 @@ func (c *AbsenceController) GetAbsenceToExtend(ctx *wasmplugin.EventContext) {
 	}
 	if pagination != nil {
 		params.Size = pagination["size"]
-		params.Page = pagination["size"]
+		params.Page = pagination["page"]
 	}
 
 	err = enums.ValidateAbsenceType(params.Type)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
+		return
 	}
 
-	absences, err := c.absenceRepo.FindAbsenceToExtend(params)
+	absences, total, err := c.absenceRepo.FindAbsenceToExtend(params)
 	if err != nil {
 		c.replyServerError(ctx, err)
 		return
@@ -109,59 +121,22 @@ func (c *AbsenceController) GetAbsenceToExtend(ctx *wasmplugin.EventContext) {
 		return
 	}
 
-	ctx.JSON(200, models.AbsenceRequests{
-		Data:  absences,
-		Total: len(absences),
-		Size:  pagination["size"],
-		Page:  pagination["page"],
-	})
-
-}
-
-func (c *AbsenceController) GetAbsenceForeignRequests(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
-	params := models.FilterParams{
-		FullName:  ctx.HTTP.Query["full_name"],
-		GroupCode: ctx.HTTP.Query["group_code"],
-		Type:      ctx.HTTP.Query["type"],
-		Page:      0,
-		Size:      20,
-	}
-
-	pagination, err := utils.GetValidatedParams(ctx.HTTP)
-	if err != nil {
-		ctx.LogError(fmt.Sprintf("pagination parsing error: %+v", err))
-	}
-	if pagination != nil {
-		params.Size = pagination["size"]
-		params.Page = pagination["size"]
-	}
-
-	err = enums.ValidateAbsenceType(params.Type)
-	if err != nil {
-		c.replyBadRequest(ctx, err)
-	}
-
-	absences, err := c.absenceRepo.FindForeignAbsenceByParams(params)
-	if err != nil {
-		c.replyServerError(ctx, err)
-		return
-	}
-	if len(absences) == 0 {
-		c.fallbackResult(ctx)
-		return
+	count := 0
+	if pagination["size"] > 0 {
+		count = int(total) / int(pagination["size"])
+		if int(total)%int(pagination["size"]) != 0 {
+			count++
+		}
 	}
 
 	ctx.JSON(200, models.AbsenceRequests{
 		Data:  absences,
-		Total: len(absences),
+		Total: int(total),
+		Count: count,
 		Size:  pagination["size"],
-		Page:  pagination["page"],
+		Page:  pagination["page"] + 1,
 	})
+
 }
 
 func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventContext) {
@@ -170,9 +145,11 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 		return
 	}
 
-	params := models.FilterParams{
+	params := models.HistoryParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
+		DateFrom:  ctx.HTTP.Query["date_from"],
+		DateTo:    ctx.HTTP.Query["date_to"],
 		Type:      ctx.HTTP.Query["type"],
 		Page:      0,
 		Size:      20,
@@ -184,15 +161,16 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 	}
 	if pagination != nil {
 		params.Size = pagination["size"]
-		params.Page = pagination["size"]
+		params.Page = pagination["page"]
 	}
 
 	err = enums.ValidateAbsenceType(params.Type)
 	if err != nil {
 		c.replyBadRequest(ctx, err)
+		return
 	}
 
-	absences, err := c.absenceRepo.FindAbsenceHistoryByParams(params)
+	absences, total, err := c.absenceRepo.FindAbsenceHistoryByParams(params)
 	if err != nil {
 		c.replyServerError(ctx, err)
 		return
@@ -202,11 +180,20 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 		return
 	}
 
+	count := 0
+	if pagination["size"] > 0 {
+		count = int(total) / int(pagination["size"])
+		if int(total)%int(pagination["size"]) != 0 {
+			count++
+		}
+	}
+
 	ctx.JSON(200, models.AbsenceRequests{
 		Data:  absences,
-		Total: len(absences),
+		Total: int(total),
+		Count: count,
 		Size:  pagination["size"],
-		Page:  pagination["page"],
+		Page:  pagination["page"] + 1,
 	})
 }
 
@@ -224,6 +211,12 @@ func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
 	absence, err := c.absenceRepo.FindByID(id)
 	if err != nil {
 		c.replyNotFound(ctx)
+		return
+	}
+
+	if absence == nil {
+		c.replyNotFound(ctx)
+		return
 	}
 
 	ctx.JSON(200, absence)
@@ -272,10 +265,27 @@ func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
 		return
 	}
 
-	err := c.absenceRepo.Approve(id)
+	student_id, err := c.absenceRepo.Approve(id)
 	if err != nil {
 		c.replyBadRequest(ctx, fmt.Errorf("request process failed."))
+		return
 	}
+
+	event := &models.AbsenceStatusEvent{
+		UserID:        student_id,
+		AbsenceID:     id,
+		AbsenceStatus: string(enums.Approved),
+		Reason:        "",
+		MessageKey:    constants.Done,
+		Locale:        "ru",
+	}
+
+	err = wasmplugin.PublishEvent("absence.change", event)
+	if err != nil {
+		ctx.LogError(fmt.Sprintf("failed send notification after rejection: %s", err.Error()))
+	}
+
+	ctx.JSON(200, true)
 }
 
 func (c *AbsenceController) Reject(ctx *wasmplugin.EventContext) {
@@ -303,14 +313,27 @@ func (c *AbsenceController) Reject(ctx *wasmplugin.EventContext) {
 		return
 	}
 
-	err := c.absenceRepo.Reject(id, reason)
+	student_id, reason, err := c.absenceRepo.Reject(id, reason)
 	if err != nil {
 		c.replyBadRequest(ctx, fmt.Errorf("request process failed."))
+		return
 	}
-}
 
-func (c *AbsenceController) GetReport(ctx *wasmplugin.EventContext) {
-	//TODO: сделать
+	event := &models.AbsenceStatusEvent{
+		UserID:        student_id,
+		AbsenceID:     id,
+		AbsenceStatus: string(enums.Rejected),
+		Reason:        reason,
+		MessageKey:    constants.Rejected,
+		Locale:        "ru",
+	}
+
+	err = wasmplugin.PublishEvent("absence.change", event)
+	if err != nil {
+		ctx.LogError(fmt.Sprintf("failed send notification after rejection: %s", err.Error()))
+	}
+
+	ctx.JSON(200, true)
 }
 
 func (c *AbsenceController) replyServerError(ctx *wasmplugin.EventContext, err error) {
@@ -333,8 +356,9 @@ func (c *AbsenceController) replyNotFound(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) fallbackResult(ctx *wasmplugin.EventContext) {
+	absences := make([]*models.AbsenceJSON, 0)
 	ctx.JSON(200, models.AbsenceRequests{
-		Data:  nil,
+		Data:  absences,
 		Total: 0,
 		Page:  0,
 		Size:  0,
