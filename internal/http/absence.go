@@ -27,11 +27,6 @@ func NewAbsenceController(userRepo *persistence.UserRepo, absenceRepo *persisten
 }
 
 func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	params := models.FilterParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
@@ -83,11 +78,6 @@ func (c *AbsenceController) GetAbsenceRequests(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) GetAbsenceToExtend(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	params := models.FilterParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
@@ -140,11 +130,6 @@ func (c *AbsenceController) GetAbsenceToExtend(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	params := models.HistoryParams{
 		FullName:  ctx.HTTP.Query["full_name"],
 		GroupCode: ctx.HTTP.Query["group_code"],
@@ -198,11 +183,6 @@ func (c *AbsenceController) GetAbsenceHistoryRequests(ctx *wasmplugin.EventConte
 }
 
 func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -223,11 +203,6 @@ func (c *AbsenceController) GetAbsenceDetails(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -255,11 +230,6 @@ func (c *AbsenceController) GetAbsenceAttachments(ctx *wasmplugin.EventContext) 
 }
 
 func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	id := c.validateId(ctx)
 	if id == 0 {
 		return
@@ -289,11 +259,6 @@ func (c *AbsenceController) Approve(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) Reject(ctx *wasmplugin.EventContext) {
-	auth := c.userController.СheckAuthorization(ctx)
-	if !auth {
-		return
-	}
-
 	id := c.validateId(ctx)
 	if id == 0 {
 		return

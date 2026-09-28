@@ -60,7 +60,6 @@ func StatusOptions() []EnumOption {
 	return []EnumOption{
 		{Value: string(Pending), Label: "На рассмотрении"},
 		{Value: string(Approved), Label: "Одобрено"},
-		{Value: string(Recalled), Label: "Отозвано"},
 		{Value: string(Rejected), Label: "Отклонено"},
 	}
 }

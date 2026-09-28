@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.4.1",
+		Version: "1.4.12",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -115,6 +115,7 @@ func main() {
 			get_student_details_http(),
 			approve_request_http(),
 			reject_request_http(),
+			generate_report_http(),
 
 			get_available_absence_types_http(),
 			get_available_absence_statuses_http(),
@@ -635,6 +636,20 @@ func reject_request_http() wasmplugin.Trigger {
 		Methods:     []string{"DELETE"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			absenceController.Reject(ctx)
+			return nil
+		},
+	}
+}
+
+func generate_report_http() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_report",
+		Description: "Генерация отчета",
+		Type:        wasmplugin.TriggerHTTP,
+		Path:        "/api/absence/report",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			absenceController.ExportAbsenceReport(ctx)
 			return nil
 		},
 	}

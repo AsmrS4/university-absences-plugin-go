@@ -17,11 +17,6 @@ func NewUserController(userRepo *persistence.UserRepo) *UserController {
 }
 
 func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
-	authorized := c.СheckAuthorization(ctx)
-	if !authorized {
-		return
-	}
-
 	strID := ctx.HTTP.Query["student_id"]
 	id, err := strconv.ParseInt(strID, 10, 64)
 	if err != nil {
@@ -37,10 +32,6 @@ func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
 }
 
 func (c *UserController) GetCurrentProfile(ctx *wasmplugin.EventContext) {
-	authorized := c.СheckAuthorization(ctx)
-	if !authorized {
-		return
-	}
 	user := c.getUserDetails(ctx)
 	if user == nil {
 		return
@@ -65,19 +56,4 @@ func (c *UserController) getUserDetails(ctx *wasmplugin.EventContext) *wasmplugi
 		return nil
 	}
 	return details
-}
-
-func (c *UserController) СheckAuthorization(ctx *wasmplugin.EventContext) bool {
-	// auth := ctx.HTTP.Auth
-	// if auth == nil || auth.Kind != "user" {
-	// 	ctx.JSON(401, map[string]string{"error": "authentication required"})
-	// 	return false
-	// }
-
-	// userDetails := c.getUserDetails(ctx)
-	// if !userDetails.IsDeanOffice {
-	// 	ctx.JSON(403, map[string]string{"error": "permission denied"})
-	// 	return false
-	// }
-	return true
 }

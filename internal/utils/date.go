@@ -52,6 +52,22 @@ func FormatDateRange(dateFrom, dateTo string) (string, error) {
 	return formatSingleDate(from) + " - " + formatSingleDate(to), nil
 }
 
+func FormatDisplayDate(s string) string {
+	if s == "" {
+		return ""
+	}
+
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		t, err = time.Parse("2006-01-02T15:04:05", s)
+		if err != nil {
+			return s
+		}
+	}
+
+	return t.Format("02.01.2006")
+}
+
 func IsAbsenceExpired(absence *models.Absence) bool {
 	if absence == nil || absence.DateTo == "" {
 		return true
