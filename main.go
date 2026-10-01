@@ -96,36 +96,36 @@ func main() {
 		},
 		Migrations: wasmplugin.MigrationsFromFS(migrationsFS, "migrations"),
 		Triggers: []wasmplugin.Trigger{
-			help(),
-			create_absence(),
-			get_absences(),
-			get_approved_absences(),
-			recall_absence(),
-			extend_absence(),
+			helpStudentCommand(),
+			createNewAbsenceRequestCommand(),
+			getAbsencesOnPendingStatus(),
+			getApprovedAbsencesCommand(),
+			recallAbsenceCommand(),
+			extendAbsenceCommand(),
 
-			help_teacher(),
-			get_student_absences(),
+			helpTeacherCommand(),
+			getAbsencesToTeacherCommand(),
 
-			get_me_http(),
-			get_absence_request_details_http(),
-			get_to_extend_http(),
-			get_absences_history_http(),
-			get_absence_requests_http(),
-			get_request_attachments(),
-			get_student_details_http(),
-			approve_request_http(),
-			reject_request_http(),
-			generate_report_http(),
+			getMeHttp(),
+			getAbsenceDetailsHttp(),
+			getExtensionRequestsHttp(),
+			getArchiveHttp(),
+			getRequestsHttp(),
+			getAbsenceAttachmentsHttp(),
+			getStudentDetails(),
+			approveRequestHttp(),
+			rejectRequestHttp(),
+			generateReportHttp(),
 
-			get_available_absence_types_http(),
-			get_available_absence_statuses_http(),
+			getAbsenceTypesHttp(),
+			getAbsenceStatusesHttp(),
 
 			notify(),
 		},
 	})
 }
 
-func help() wasmplugin.Trigger {
+func helpStudentCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "help_absences",
 		Type: wasmplugin.TriggerMessenger,
@@ -148,7 +148,7 @@ func help() wasmplugin.Trigger {
 	}
 }
 
-func help_teacher() wasmplugin.Trigger {
+func helpTeacherCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "help_absences_t",
 		Type: wasmplugin.TriggerMessenger,
@@ -171,7 +171,7 @@ func help_teacher() wasmplugin.Trigger {
 	}
 }
 
-func create_absence() wasmplugin.Trigger {
+func createNewAbsenceRequestCommand() wasmplugin.Trigger {
 	var nodes []wasmplugin.Node
 	nodes = append(nodes,
 		wasmplugin.NewStep("absence_type").
@@ -253,7 +253,7 @@ func create_absence() wasmplugin.Trigger {
 	}
 }
 
-func get_absences() wasmplugin.Trigger {
+func getAbsencesOnPendingStatus() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "get_absences",
 		Type: wasmplugin.TriggerMessenger,
@@ -283,8 +283,7 @@ func get_absences() wasmplugin.Trigger {
 				}),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceID := ctx.Param("absence_id")
-			if absenceID == "" || absenceID == "empty" {
+			if isAbsenceMissing(ctx) {
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
@@ -292,7 +291,7 @@ func get_absences() wasmplugin.Trigger {
 	}
 }
 
-func get_approved_absences() wasmplugin.Trigger {
+func getApprovedAbsencesCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "get_approved",
 		Type: wasmplugin.TriggerMessenger,
@@ -322,8 +321,7 @@ func get_approved_absences() wasmplugin.Trigger {
 				}),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceID := ctx.Param("absence_id")
-			if absenceID == "" || absenceID == "empty" {
+			if isAbsenceMissing(ctx) {
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
@@ -331,7 +329,7 @@ func get_approved_absences() wasmplugin.Trigger {
 	}
 }
 
-func recall_absence() wasmplugin.Trigger {
+func recallAbsenceCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "recall_absence",
 		Type: wasmplugin.TriggerMessenger,
@@ -376,8 +374,7 @@ func recall_absence() wasmplugin.Trigger {
 			),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceID := ctx.Param("absence_id")
-			if absenceID == "" || absenceID == "empty" {
+			if isAbsenceMissing(ctx) {
 				return nil
 			}
 			studentHandler.RecallAbsenceRequest(ctx)
@@ -386,7 +383,7 @@ func recall_absence() wasmplugin.Trigger {
 	}
 }
 
-func get_student_absences() wasmplugin.Trigger {
+func getAbsencesToTeacherCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "get_student_absences",
 		Type: wasmplugin.TriggerMessenger,
@@ -433,7 +430,6 @@ func get_student_absences() wasmplugin.Trigger {
 						ValidateFunc(func(ctx *wasmplugin.CallbackContext) bool {
 							return utils.IsDateFormatValid(ctx.Input)
 						}),
-
 					wasmplugin.NewStep("filter_date_to").
 						LocalizedText(cat.L("enter_date_to"), wasmplugin.StylePlain).
 						Validate(`^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$`).
@@ -463,8 +459,7 @@ func get_student_absences() wasmplugin.Trigger {
 			),
 		},
 		Handler: func(ctx *wasmplugin.EventContext) error {
-			absenceID := ctx.Param("absence_id")
-			if absenceID == "" || absenceID == "empty" {
+			if isAbsenceMissing(ctx) {
 				return nil
 			}
 			return studentHandler.GetDetails(ctx)
@@ -472,7 +467,12 @@ func get_student_absences() wasmplugin.Trigger {
 	}
 }
 
-func extend_absence() wasmplugin.Trigger {
+func isAbsenceMissing(ctx *wasmplugin.EventContext) bool {
+	absenceID := ctx.Param("absence_id")
+	return absenceID == "" || absenceID == "empty"
+}
+
+func extendAbsenceCommand() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name: "extend_absence",
 		Type: wasmplugin.TriggerMessenger,
@@ -529,7 +529,7 @@ func extend_absence() wasmplugin.Trigger {
 	}
 }
 
-func get_me_http() wasmplugin.Trigger {
+func getMeHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_me",
 		Description: "Получить данные об авторизованном пользователе",
@@ -543,7 +543,7 @@ func get_me_http() wasmplugin.Trigger {
 	}
 }
 
-func get_absence_requests_http() wasmplugin.Trigger {
+func getRequestsHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absences",
 		Description: "Получить список заявок на получение пропуска занятия(-ий)",
@@ -557,7 +557,7 @@ func get_absence_requests_http() wasmplugin.Trigger {
 	}
 }
 
-func get_absences_history_http() wasmplugin.Trigger {
+func getArchiveHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_history",
 		Description: "Получить историю пропусков занятия(-ий)",
@@ -571,7 +571,7 @@ func get_absences_history_http() wasmplugin.Trigger {
 	}
 }
 
-func get_request_attachments() wasmplugin.Trigger {
+func getAbsenceAttachmentsHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_attachments",
 		Description: "Получить список приложенных документов к заявке",
@@ -585,7 +585,7 @@ func get_request_attachments() wasmplugin.Trigger {
 	}
 }
 
-func get_absence_request_details_http() wasmplugin.Trigger {
+func getAbsenceDetailsHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_details",
 		Description: "Получить детали заявки",
@@ -599,7 +599,7 @@ func get_absence_request_details_http() wasmplugin.Trigger {
 	}
 }
 
-func get_to_extend_http() wasmplugin.Trigger {
+func getExtensionRequestsHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_to_extension",
 		Description: "Получить зявки на продление",
@@ -613,7 +613,7 @@ func get_to_extend_http() wasmplugin.Trigger {
 	}
 }
 
-func approve_request_http() wasmplugin.Trigger {
+func approveRequestHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_approve_request",
 		Description: "Одобрить получение пропуска",
@@ -627,7 +627,7 @@ func approve_request_http() wasmplugin.Trigger {
 	}
 }
 
-func reject_request_http() wasmplugin.Trigger {
+func rejectRequestHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_reject_request",
 		Description: "Отклонить получение пропуска",
@@ -641,7 +641,7 @@ func reject_request_http() wasmplugin.Trigger {
 	}
 }
 
-func generate_report_http() wasmplugin.Trigger {
+func generateReportHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_report",
 		Description: "Генерация отчета",
@@ -655,7 +655,7 @@ func generate_report_http() wasmplugin.Trigger {
 	}
 }
 
-func get_available_absence_types_http() wasmplugin.Trigger {
+func getAbsenceTypesHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absence_types",
 		Description: "Получить доступные типы пропусков",
@@ -669,7 +669,7 @@ func get_available_absence_types_http() wasmplugin.Trigger {
 	}
 }
 
-func get_student_details_http() wasmplugin.Trigger {
+func getStudentDetails() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_student_details",
 		Description: "Получить данные о студенте",
@@ -683,7 +683,7 @@ func get_student_details_http() wasmplugin.Trigger {
 	}
 }
 
-func get_available_absence_statuses_http() wasmplugin.Trigger {
+func getAbsenceStatusesHttp() wasmplugin.Trigger {
 	return wasmplugin.Trigger{
 		Name:        "api_get_absence_statuses",
 		Description: "Получить доступные статусы пропусков",
