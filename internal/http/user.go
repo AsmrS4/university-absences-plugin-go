@@ -2,8 +2,8 @@ package http
 
 import (
 	"absence-plugin/internal/persistence"
+	"absence-plugin/internal/utils"
 	"fmt"
-	"strconv"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
@@ -17,8 +17,7 @@ func NewUserController(userRepo *persistence.UserRepo) *UserController {
 }
 
 func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
-	strID := ctx.HTTP.Query["student_id"]
-	id, err := strconv.ParseInt(strID, 10, 64)
+	id, err := utils.ParseQueryID(ctx, "student_id")
 	if err != nil {
 		c.replyServerError(ctx, err)
 	}
@@ -26,6 +25,9 @@ func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
 	details, err := c.userRepo.FindStudentDetails(id)
 	if err != nil {
 		c.replyServerError(ctx, err)
+	}
+	if details == nil {
+		ctx.JSON(404, map[string]string{"error": "student not found"})
 	}
 
 	ctx.JSON(200, details)

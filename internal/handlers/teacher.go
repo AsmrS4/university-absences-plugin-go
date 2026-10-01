@@ -9,21 +9,28 @@ import (
 )
 
 type TeacherHandler struct {
-	cat   *wasmplugin.Catalog
-	suc   *usecases.StudentUseCases
-	absUC *usecases.AbsenceUseCase
+	cat             *wasmplugin.Catalog
+	studentUseCases *usecases.StudentUseCases
+	absenceUseCases *usecases.AbsenceUseCase
 }
 
-func NewTeacherHandler(cat *wasmplugin.Catalog, suc *usecases.StudentUseCases, absUC *usecases.AbsenceUseCase) *TeacherHandler {
-	return &TeacherHandler{cat: cat, suc: suc, absUC: absUC}
+func NewTeacherHandler(
+	cat *wasmplugin.Catalog,
+	studentUseCases *usecases.StudentUseCases,
+	absenceUseCases *usecases.AbsenceUseCase,
+) *TeacherHandler {
+	return &TeacherHandler{
+		cat:             cat,
+		studentUseCases: studentUseCases,
+		absenceUseCases: absenceUseCases,
+	}
 }
 
 func (th *TeacherHandler) FindStudents(ctx *wasmplugin.CallbackContext) ([]models.UserKeyboardView, error) {
-
 	groupCode := ctx.Params["group_code"]
 	studentName := ctx.Params["student_fullname"]
 
-	students, err := th.suc.FindStudents(groupCode, studentName)
+	students, err := th.studentUseCases.FindStudents(groupCode, studentName)
 	if err != nil {
 		return nil, nil
 	}
@@ -33,12 +40,12 @@ func (th *TeacherHandler) FindStudents(ctx *wasmplugin.CallbackContext) ([]model
 
 func (th *TeacherHandler) FindAbsencesByStudent(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
 	studentID := ctx.Params["selected_student_id"]
-	ID, _ := strconv.ParseInt(studentID, 10, 64)
+	id, _ := strconv.ParseInt(studentID, 10, 64)
 
 	dateFrom := ctx.Params["filter_date_from"]
 	dateTo := ctx.Params["filter_date_to"]
 
-	absences, err := th.absUC.FindByStudentAndDatePeriod(ID, dateFrom, dateTo)
+	absences, err := th.absenceUseCases.FindByStudentAndDatePeriod(id, dateFrom, dateTo)
 	if err != nil {
 		return nil, err
 	}

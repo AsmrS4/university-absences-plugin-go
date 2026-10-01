@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
@@ -331,15 +330,13 @@ func (c *AbsenceController) fallbackResult(ctx *wasmplugin.EventContext) {
 }
 
 func (c *AbsenceController) validateId(ctx *wasmplugin.EventContext) int64 {
-	strId := ctx.HTTP.Query["absence_id"]
-	if strId == "" {
-		c.replyBadRequest(ctx, fmt.Errorf("absence id is required"))
-		return 0
-	}
-
-	id, err := strconv.ParseInt(strId, 10, 64)
+	id, err := utils.ParseQueryID(ctx, "absence_id")
 	if err != nil {
 		c.replyBadRequest(ctx, fmt.Errorf("invalid ID format: int is required."))
+		return 0
+	}
+	if id == 0 {
+		c.replyBadRequest(ctx, fmt.Errorf("absence id is required"))
 		return 0
 	}
 	return id

@@ -43,3 +43,15 @@ func ParseMessengerID(ctx *wasmplugin.EventContext, key string) (int64, error) {
 	}
 	return id, nil
 }
+
+func ParseQueryID(ctx *wasmplugin.EventContext, key string) (int64, error) {
+	strID := ctx.HTTP.Query[key]
+	if strID == "" {
+		return 0, nil
+	}
+	id, err := strconv.ParseInt(strID, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
