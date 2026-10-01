@@ -11,7 +11,7 @@ type ErrorHandler struct {
 	cat *wasmplugin.Catalog
 }
 
-func HandleError(ctx *wasmplugin.EventContext, cat *wasmplugin.Catalog, err error, msgKey string) {
+func HandleError(ctx *wasmplugin.EventContext, cat *wasmplugin.Catalog, msgKey string) {
 	if msgKey != "" {
 		ctx.Reply(wasmplugin.NewLocalizedMessage(cat.L(msgKey)))
 		return

@@ -6,38 +6,46 @@ import (
 	"absence-plugin/internal/usecases"
 	"absence-plugin/internal/utils"
 	"fmt"
-	"strconv"
 	"strings"
 
 	wasmplugin "github.com/SuperBotForge/sdk/go-sdk"
 )
 
 type StudentHandler struct {
-	cat      *wasmplugin.Catalog
-	stUC     *usecases.StudentUseCases
-	absUC    *usecases.AbsenceUseCase
-	registry map[string]utils.AbsencesTypeConfig
+	cat             *wasmplugin.Catalog
+	studentUseCases *usecases.StudentUseCases
+	absenceUseCases *usecases.AbsenceUseCase
+	registry        map[string]utils.AbsencesTypeConfig
 }
 
-func NewStudentHandler(cat *wasmplugin.Catalog, stUC *usecases.StudentUseCases, absUC *usecases.AbsenceUseCase, registry map[string]utils.AbsencesTypeConfig) *StudentHandler {
-	return &StudentHandler{cat: cat, stUC: stUC, absUC: absUC, registry: registry}
+func NewStudentHandler(
+	cat *wasmplugin.Catalog,
+	studentUseCases *usecases.StudentUseCases,
+	absenceUseCases *usecases.AbsenceUseCase,
+	registry map[string]utils.AbsencesTypeConfig,
+) *StudentHandler {
+	return &StudentHandler{
+		cat:             cat,
+		registry:        registry,
+		studentUseCases: studentUseCases,
+		absenceUseCases: absenceUseCases,
+	}
 }
 
 func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) error {
-	tr := h.cat.Tr(ctx.Locale())
 	absence := ctx.Param("absence_type")
 	studentID := ctx.Messenger.UserID
 
-	h.stUC.SaveOrUpdateStudent(ctx)
+	h.studentUseCases.SaveOrUpdateStudent(ctx)
 
 	if absence == "" {
-		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		exceptions.HandleError(ctx, h.cat, "absence_type_required")
 		return nil
 	}
 
 	abs, ok := h.registry[absence]
 	if ok && abs.RequiresAttachments && !ctx.HasFiles() {
-		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		exceptions.HandleError(ctx, h.cat, "absence_type_required")
 		return nil
 	}
 
@@ -57,7 +65,7 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 			exceptions.LogError(ctx, err)
 		}
 		if !res {
-			exceptions.HandleError(ctx, h.cat, nil, "invalid_dates")
+			exceptions.HandleError(ctx, h.cat, "invalid_dates")
 			return nil
 		}
 	}
@@ -75,11 +83,11 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 
 	files, err := h.processFiles(ctx)
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
+		exceptions.HandleError(ctx, h.cat, err.Error())
 		return nil
 	}
 
-	id, err := h.absUC.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
+	id, err := h.absenceUseCases.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
 		StudentID:   studentID,
 		AbsenceType: absence,
 		DateFrom:    dateFrom,
@@ -91,16 +99,16 @@ func (h *StudentHandler) CreateAbsenceRequest(ctx *wasmplugin.EventContext) erro
 
 	if err != nil {
 		exceptions.LogError(ctx, err)
-		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
+		exceptions.HandleError(ctx, h.cat, "absence_type_required")
 		return nil
 	}
 
-	ctx.Reply(wasmplugin.NewMessage(fmt.Sprintf(tr("absence_created"), id)))
+	h.successfulReply(ctx, "absence_created", id)
 	return nil
 }
 
 func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
-	absences, err := h.absUC.GetAbsences(ctx)
+	absences, err := h.absenceUseCases.GetAbsences(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +116,7 @@ func (h *StudentHandler) GetAbsenceRequests(ctx *wasmplugin.CallbackContext) ([]
 }
 
 func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.CallbackContext) ([]*models.Absence, error) {
-	absences, err := h.absUC.GetApproved(ctx)
+	absences, err := h.absenceUseCases.GetApproved(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -116,23 +124,21 @@ func (h *StudentHandler) GetApprovedAbsences(ctx *wasmplugin.CallbackContext) ([
 }
 
 func (h *StudentHandler) GetDetails(ctx *wasmplugin.EventContext) error {
-	absenceID := ctx.Param("absence_id")
-
-	id, err := strconv.ParseInt(absenceID, 10, 64)
+	id, err := utils.ParseMessengerID(ctx, "absence_id")
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
+		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, "incorrect_id")
 		return nil
 	}
 
-	absence, err := h.absUC.GetAbsenceDetails(id)
-
+	absence, err := h.absenceUseCases.GetAbsenceDetails(id)
 	if err != nil {
-		exceptions.HandleError(ctx, h.cat, nil, "absence_type_required")
 		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, "absence_type_required")
 		return nil
 	}
 	if absence == nil {
-		exceptions.HandleError(ctx, h.cat, nil, "absence_not_found")
+		exceptions.HandleError(ctx, h.cat, "absence_not_found")
 		return nil
 	}
 
@@ -147,34 +153,32 @@ func (h *StudentHandler) RecallAbsenceRequest(ctx *wasmplugin.EventContext) erro
 		return nil
 	}
 
-	absenceID := ctx.Param("absence_id")
-	id, err := strconv.ParseInt(absenceID, 10, 64)
+	id, err := utils.ParseMessengerID(ctx, "absence_id")
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
 		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, "incorrect_id")
 		return nil
 	}
 
-	err = h.absUC.RecallAbsenceRequest(id)
+	err = h.absenceUseCases.RecallAbsenceRequest(id)
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("error_default")))
 		exceptions.LogError(ctx, err)
+		exceptions.HandleError(ctx, h.cat, "error_default")
 		return nil
 	}
 
-	ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("successful_recalled")))
+	h.successfulReply(ctx, "successful_recalled")
 	return nil
 }
 
 func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
-	absenceID := ctx.Param("absence_id")
 	comment := ctx.Param("comment")
 	dateToParam := ctx.Param("filter_date_to")
 	dateTo, _ := utils.ConvertDate(dateToParam)
 
-	id, err := strconv.ParseInt(absenceID, 10, 64)
+	id, err := utils.ParseMessengerID(ctx, "absence_id")
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("incorrect_id")))
+		exceptions.HandleError(ctx, h.cat, "incorrect_id")
 		return nil
 	}
 
@@ -183,19 +187,19 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 		comment = ""
 	}
 
-	absence, _ := h.absUC.GetAbsenceDetails(id)
+	absence, _ := h.absenceUseCases.GetAbsenceDetails(id)
 	if absence.Status != "approved" {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("absence_not_approved")))
+		exceptions.HandleError(ctx, h.cat, "absence_not_approved")
 		return nil
 	}
 
 	files, err := h.processFiles(ctx)
 	if err != nil {
-		ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L(err.Error())))
+		exceptions.HandleError(ctx, h.cat, err.Error())
 		return nil
 	}
 
-	_, err = h.absUC.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
+	_, err = h.absenceUseCases.SaveAbsenceRequest(ctx, models.CreateAbsenceRequest{
 		StudentID:   ctx.Messenger.UserID,
 		AbsenceType: absence.Type,
 		DateFrom:    absence.DateFrom,
@@ -207,11 +211,11 @@ func (h *StudentHandler) ExtendAbsence(ctx *wasmplugin.EventContext) error {
 
 	if err != nil {
 		exceptions.LogError(ctx, err)
-		exceptions.HandleError(ctx, h.cat, nil, "error_default")
+		exceptions.HandleError(ctx, h.cat, "error_default")
 		return nil
 	}
 
-	ctx.Reply(wasmplugin.NewLocalizedMessage(h.cat.L("extend_created")))
+	h.successfulReply(ctx, "extend_created")
 	return nil
 }
 
@@ -260,11 +264,12 @@ func (h *StudentHandler) processFiles(ctx *wasmplugin.EventContext) ([]*models.F
 	if !ctx.HasFiles() {
 		return nil, fmt.Errorf("attachments_required")
 	}
+
 	if ctx.HasFiles() && len(ctx.Files()) > 3 {
 		return nil, fmt.Errorf("files_attachments_count")
 	}
-	for _, f := range ctx.Files() {
 
+	for _, f := range ctx.Files() {
 		data, err := ctx.FileReadAll(f.ID)
 		if err != nil {
 			exceptions.LogError(ctx, err)
@@ -284,8 +289,18 @@ func (h *StudentHandler) processFiles(ctx *wasmplugin.EventContext) ([]*models.F
 			FileType: stored.FileType,
 		})
 	}
+
 	if len(files) == 0 {
 		return nil, fmt.Errorf("failed_save_files")
 	}
 	return files, nil
+}
+
+func (h *StudentHandler) successfulReply(ctx *wasmplugin.EventContext, key string, args ...any) {
+	tr := h.cat.Tr(ctx.Locale())
+	msg := tr(key)
+	if len(args) > 0 {
+		msg = fmt.Sprintf(msg, args...)
+	}
+	ctx.Reply(wasmplugin.NewMessage(msg))
 }

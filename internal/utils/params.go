@@ -34,3 +34,12 @@ func ConvertPaginationToInt(http *wasmplugin.HTTPEventData) (map[string]int, err
 		"size": size,
 	}, nil
 }
+
+func ParseMessengerID(ctx *wasmplugin.EventContext, key string) (int64, error) {
+	strID := ctx.Param(key)
+	id, err := strconv.ParseInt(strID, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
