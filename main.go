@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.4.12",
+		Version: "1.4.15",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -718,9 +718,7 @@ func notify() wasmplugin.Trigger {
 			} else {
 				message = fmt.Sprintf(tr(payload.MessageKey), payload.AbsenceID)
 			}
-			msg := wasmplugin.NewMessage(message).Options("",
-				wasmplugin.Opt(tr("open"), "/plugins"))
-
+			msg := wasmplugin.NewMessage(message)
 			return ctx.NotifyRecipients().
 				User(payload.UserID).
 				Message(msg).

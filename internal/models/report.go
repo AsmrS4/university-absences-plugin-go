@@ -19,9 +19,10 @@ type AbsenceReportRow struct {
 }
 
 type AbsenceReportFilter struct {
-	DateFrom  string
-	DateTo    string
-	GroupCode string
-	Type      string
-	Status    string
+	DateFrom    string
+	DateTo      string
+	StudentName string
+	GroupCode   string
+	Type        string
+	Status      string
 }
