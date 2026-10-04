@@ -91,7 +91,7 @@ func (uc *StudentUseCases) SaveOrUpdateStudent(ctx *wasmplugin.EventContext) err
 	return nil
 }
 
-func (uc *StudentUseCases) FindStudents(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
+func (uc *StudentUseCases) FindStudents(groupCode string, studentName string) ([]models.UserShort, error) {
 	students, err := uc.userRepo.FindByGroupCodeAndName(groupCode, strings.TrimSpace(studentName))
 	if err != nil {
 		return nil, err

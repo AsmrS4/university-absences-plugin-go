@@ -1,6 +1,8 @@
 package http
 
 import (
+	"absence-plugin/internal/exceptions"
+	"absence-plugin/internal/models"
 	"absence-plugin/internal/persistence"
 	"absence-plugin/internal/utils"
 	"fmt"
@@ -31,6 +33,22 @@ func (c *UserController) GetStudentDetails(ctx *wasmplugin.EventContext) {
 	}
 
 	ctx.JSON(200, details)
+}
+
+func (c *UserController) GetStudents(ctx *wasmplugin.EventContext) {
+	fullName := ctx.HTTP.Query["student_name"]
+	students, err := c.userRepo.FindStudent(fullName)
+	fallback := make([]models.UserShort, 0)
+	if err != nil {
+		exceptions.LogError(ctx, err)
+		ctx.JSON(200, fallback)
+	} else {
+		if students != nil {
+			ctx.JSON(200, students)
+		} else {
+			ctx.JSON(200, fallback)
+		}
+	}
 }
 
 func (c *UserController) GetCurrentProfile(ctx *wasmplugin.EventContext) {

@@ -55,3 +55,15 @@ func ParseQueryID(ctx *wasmplugin.EventContext, key string) (int64, error) {
 	}
 	return id, nil
 }
+
+func ParseID(strId string) (int64, error) {
+	if strId == "" {
+		return 0, nil
+	}
+
+	id, err := strconv.ParseInt(strId, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}

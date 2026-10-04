@@ -35,7 +35,7 @@ type StudentDetails struct {
 	GroupCode       string `db:"group_code" json:"group_code"`
 }
 
-type UserKeyboardView struct {
-	UserID   int64
-	FullName string
+type UserShort struct {
+	UserID   int64  `json:"user_id"`
+	FullName string `json:"full_name"`
 }
