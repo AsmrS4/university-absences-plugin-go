@@ -1,0 +1,159 @@
+types:
+    - id: medical
+      display_name:
+          ru: Прием у врача
+          en: Medical appointment
+      fields:
+          - name: date
+            label:
+                {
+                    ru: 'Укажите дату приема в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness start date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date
+          - field: comment
+      requires_attachments: true
+      max_attachments: 2
+
+    - id: business_trip
+      display_name:
+          ru: Командировка
+          en: Business trip
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала(отсутствия) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence start date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату окончания(выхода) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence end date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3
+
+    - id: sick
+      display_name:
+          ru: Пропуск по болезни
+          en: Due to illness
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала болезни в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness start date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату окончания болезни в следующем формате {дд.мм.гггг}',
+                    en: 'Write illness end date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите доп. комментарий (опционально)',
+                    en: 'Enter an additional comment (optional)',
+                }
+            required: false
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3
+
+    - id: study
+      display_name:
+          ru: Универ. деятельность
+          en: University activity
+      fields:
+          - name: date
+            label:
+                {
+                    ru: 'Укажите дату отсутствия {дд.мм.гггг}:',
+                    en: 'Write absence date {dd.mm.yyyy}:',
+                }
+            type: text
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите причину (подробно опишите цель получения пропуска занятия(-ий))',
+                    en: 'Specify the reason (describe in detail the purpose of requesting permission to miss the class(es))',
+                }
+            type: text
+            required: true
+      steps:
+          - field: date
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3
+
+    - id: another
+      display_name:
+          ru: Другая
+          en: Another
+      fields:
+          - name: date_from
+            label:
+                {
+                    ru: 'Укажите дату начала (отсутствия) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence start date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: date_to
+            label:
+                {
+                    ru: 'Укажите дату окончания (выхода) в следующем формате {дд.мм.гггг}',
+                    en: 'Write absence end date {dd.mm.yyyy}',
+                }
+            pattern: '^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])\.(19|20)\d\d$'
+            required: true
+          - name: comment
+            label:
+                {
+                    ru: 'Укажите причину (подробно опишите цель получения пропуска занятия(-ий))',
+                    en: 'Specify the reason (describe in detail the purpose of requesting permission to miss the class(es))',
+                }
+            required: true
+      steps:
+          - field: date_from
+          - field: date_to
+          - field: comment
+      requires_attachments: true
+      max_attachments: 3

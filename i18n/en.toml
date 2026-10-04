@@ -1,0 +1,90 @@
+# University absence plugin — English translations
+
+# UI
+upload_attachments = "Attach documents (photo or scan) (up to 3 files)."
+select_type = "Select absence type"
+absences_list = "List of pass approval requests 📝⌛.\n\nSelect a request to view detailed information:"
+absence_to_recall_list = "List of pending requests 📝⌛.\n\nSelect the request you wish to cancel:"
+absences_approved_list = "List of approved absences 📝✅.\n\nSelect an absence to view detailed information:"
+absence_to_extend_list = "List of approved absences 📝✅.\n\nSelect an absence to renew:"
+student_list = "Students found by full name 🔎:"
+absence_title = "Detailed information regarding the request to be excused from class(es)🔎:"
+enter_id = "Enter the ID of the ordered pass to confirm."
+confirm_cancel_order = "Would you like to cancel this order?"
+enter_group_code = "Enter the student's group number (e.g., 972201)"
+enter_fullname = "Enter the student's full name\n\n*You can enter just the surname; the system will display a list of matching students."
+enter_date_from = "Enter the lower bound for filtering date gaps {dd.mm.yyyy}:"
+enter_date_to = "Enter the upper limit for filtering date gaps {dd.mm.yyyy}:"
+
+# Errors
+error_default = "An error occurred ❌. Please try again."
+save_file_failed = "File upload error 📤❌\n\nFailed to save the attached files; please try creating the request again."
+server_unavailable = "Service is unavailable 🖥️🔌❌. Please try again later."
+attachments_required = "File upload error 📤❌\n\nNo documents are attached.\n\nPlease attach photos or scans of the required documents."
+absence_type_required = "Specify the correct type of absence application."
+absence_not_found = "Application not found 🤷‍♂️."
+invalid_dates = "You entered invalid dates 📅❌\n\nThe pass start date cannot be later than the end date.\n\nPlease check the entered data and try creating the request again."
+failed_save_files = "File upload error 📤❌\n\nUnable to process the attached files; please try creating the request again."
+files_attachments_count = "More than 3 files received ⚠️\n\nThe request creation process has been stopped."
+invalid_file_format = "The uploaded file is invalid ⚠️ \n\nA photo or scan of the document is required. The application process has been halted."
+absence_not_approved = "The specified absence was not approved by the dean's office ⚠️."
+
+# Successful responses
+absence_created = "Your request has been successfully created and submitted for review ➡️. \n\nRequest number #%d \n\nYou can track the current status in the \"My sent applications\" section. You will receive a notification in the chat if the status changes."
+extend_created = "The renewal request has been created and accepted for review ➡️."
+empty_approved_absences = "You do not have any approved absence applications."
+empty_absences = "List is empty [Back]"
+empty_students = "List is empty [Back]"
+successful_recalled = "The application has been recalled."
+
+# UI buttons
+medical = "Medical appointment"
+sick = "Due to illness"
+business_trip = "Business trip"
+study = "University activity"
+another = "Another"
+
+absence_id = "Request ID"
+absence_type = "Type"
+absence_dates = "Dates"
+absence_status = "Status"
+absence_created_at = "Created at"
+absence_related_to = "Related to request"
+incorrect_id = "Invalid absence ID"
+
+absence_type_sick = "Due to illness"
+absence_type_medical = "Medical appointment"
+absence_type_business_trip = "Business trip"
+absence_type_study = "University activity"
+absence_type_another = "Another"
+
+absence_extend_type_sick = "Due to illness(Extension)"
+absence_extend_type_medical = "Medical appointment(Extension)"
+absence_extend_type_business_trip = "Business trip(Extension)"
+absence_extend_type_study = "University activity(Extension)"
+absence_extend_type_another = "Another(Extension)"
+
+absence_status_pending = "Pending"
+absence_status_approved = "Approved by dean"
+absence_status_rejected = "Rejected by dean"
+absence_status_recalled = "Recalled by student"
+
+yes = "Yes"
+no = "No"
+skip = "Skip"
+open = "To plugins"
+go_back = "Go back"
+cancel = "Cancel"
+recall = "Recall"
+extend = "Extend"
+
+
+# UI notifications
+changed_to_rejected = "🔔 Pass request #%d rejected❌\n\nService: Pass tracking system\n\nReason:\n%s"
+changed_to_done = "🔔 Absence #%d approved✅\n\nService: Absence tracking log\n\n*If you reported an absence for a class (or classes) in the past (e.g., last week), it will not appear in the list of approved absences."
+
+
+# Help information
+help_text = "📋 *Absence Bot Help*\n\nThe bot helps students submit absence requests and track their status.\n\n*Features:*\n• Create absence requests\n• Attach supporting documents\n• View request history\n• Track review status\n• Recall a request before processing\n• Extend an active request\n\n*Available commands:*\n/create_absence — create a new absence request\n/get_absences — list all submitted requests\n/get_approved — list approved requests\n/recall_absence — recall a request\n/extend_absence — extend an active request\n\nℹ️ TSU account authorization is required."
+
+help_teacher_text = "📋 *Absence Tracking Bot Info*\n\nThis bot helps instructors view student absences approved by the dean's office.\n\n*Bot features:*\n• Retrieve a summary of an approved student absence\n\nAvailable commands:\n\n /get_student_absences — find a student's absence in the system\n\nℹ️ Authorization via a TSU account is required."
