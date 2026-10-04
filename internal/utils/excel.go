@@ -91,9 +91,6 @@ func BuildAbsenceReportXLSX(rows []*models.AbsenceReportRow, filter models.Absen
 	if filter.DateFrom != "" || filter.DateTo != "" {
 		meta += fmt.Sprintf("   |   Период: %s — %s", filter.DateFrom, filter.DateTo)
 	}
-	if filter.GroupCode != "" {
-		meta += "   |   Группа: " + filter.GroupCode
-	}
 	if filter.Type != "" {
 		meta += "   |   Тип: " + filter.Type
 	}

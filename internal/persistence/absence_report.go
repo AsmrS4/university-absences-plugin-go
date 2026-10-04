@@ -2,6 +2,7 @@ package persistence
 
 import (
 	"absence-plugin/internal/models"
+	"absence-plugin/internal/utils"
 	"fmt"
 	"strings"
 )
@@ -28,18 +29,16 @@ func (r *AbsenceRepo) FindAbsenceReportRows(filter models.AbsenceReportFilter) (
 	if p := strings.TrimSpace(filter.Type); p != "" {
 		where = append(where, "a.application_type = "+addArg(p))
 	}
+	if p := strings.TrimSpace(filter.StudentID); p != "" {
+		id, err := utils.ParseID(p)
+		if err == nil {
+			where = append(where, "a.student_id = "+addArg(id))
+		}
+	}
 	if p := strings.TrimSpace(filter.Status); p != "" {
 		where = append(where, "a.application_status = "+addArg(p))
 	} else {
 		where = append(where, "a.application_status IN ('approved', 'rejected')")
-	}
-	if p := strings.TrimSpace(filter.GroupCode); p != "" {
-		where = append(where, `EXISTS (
-			SELECT 1 FROM user_positions up2
-			WHERE up2.user_id = a.student_id
-			  AND up2.status = 'active'
-			  AND up2.group_code = `+addArg(p)+`
-		)`)
 	}
 
 	query := `
@@ -73,7 +72,7 @@ func (r *AbsenceRepo) FindAbsenceReportRows(filter models.AbsenceReportFilter) (
 			LIMIT 1
 		) up ON TRUE
 		WHERE ` + strings.Join(where, "\n  AND ") + `
-		ORDER BY a.create_time DESC
+		ORDER BY u.full_name ASC, a.create_time DESC
 	`
 
 	rows, err := r.db.Query(query, args...)

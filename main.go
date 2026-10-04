@@ -86,7 +86,7 @@ func main() {
 	wasmplugin.Run(wasmplugin.Plugin{
 		ID:      "absence-plugin",
 		Name:    "Табель учета пропусков",
-		Version: "1.4.15",
+		Version: "1.4.20",
 		Requirements: []wasmplugin.Requirement{
 			wasmplugin.Database("Хранилище данных о пропусках").Build(),
 			wasmplugin.File("Хранение загружаемых документов").Build(),
@@ -116,6 +116,7 @@ func main() {
 			approveRequestHttp(),
 			rejectRequestHttp(),
 			generateReportHttp(),
+			getStudentsHttp(),
 
 			getAbsenceTypesHttp(),
 			getAbsenceStatusesHttp(),
@@ -301,7 +302,7 @@ func getApprovedAbsencesCommand() wasmplugin.Trigger {
 		},
 		Nodes: []wasmplugin.Node{
 			wasmplugin.NewStep("absence_id").
-				LocalizedText(cat.L("absences_list"), wasmplugin.StylePlain).
+				LocalizedText(cat.L("absences_approved_list"), wasmplugin.StylePlain).
 				DynamicOptions("", func(cbCtx *wasmplugin.CallbackContext) []wasmplugin.Option {
 					absences, err := studentHandler.GetApprovedAbsences(cbCtx)
 					if err != nil || len(absences) == 0 {
@@ -678,6 +679,20 @@ func getStudentDetails() wasmplugin.Trigger {
 		Methods:     []string{"GET"},
 		Handler: func(ctx *wasmplugin.EventContext) error {
 			userController.GetStudentDetails(ctx)
+			return nil
+		},
+	}
+}
+
+func getStudentsHttp() wasmplugin.Trigger {
+	return wasmplugin.Trigger{
+		Name:        "api_get_astudents",
+		Description: "Получить список студентов",
+		Type:        wasmplugin.TriggerHTTP,
+		Path:        "/api/absence/students",
+		Methods:     []string{"GET"},
+		Handler: func(ctx *wasmplugin.EventContext) error {
+			userController.GetStudents(ctx)
 			return nil
 		},
 	}

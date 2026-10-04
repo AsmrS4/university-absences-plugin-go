@@ -26,7 +26,7 @@ func NewTeacherHandler(
 	}
 }
 
-func (th *TeacherHandler) FindStudents(ctx *wasmplugin.CallbackContext) ([]models.UserKeyboardView, error) {
+func (th *TeacherHandler) FindStudents(ctx *wasmplugin.CallbackContext) ([]models.UserShort, error) {
 	groupCode := ctx.Params["group_code"]
 	studentName := ctx.Params["student_fullname"]
 

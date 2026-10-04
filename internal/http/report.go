@@ -18,7 +18,7 @@ func (c *AbsenceController) ExportAbsenceReport(ctx *wasmplugin.EventContext) {
 	filter := models.AbsenceReportFilter{
 		DateFrom:  ctx.HTTP.Query["date_from"],
 		DateTo:    ctx.HTTP.Query["date_to"],
-		GroupCode: ctx.HTTP.Query["group_code"],
+		StudentID: ctx.HTTP.Query["student_id"],
 		Type:      ctx.HTTP.Query["type"],
 		Status:    ctx.HTTP.Query["status"],
 	}

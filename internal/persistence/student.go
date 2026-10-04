@@ -143,7 +143,47 @@ func (r *UserRepo) FindStudentDetails(id int64) (*models.StudentDetails, error) 
 	return &details, nil
 }
 
-func (r *UserRepo) FindByGroupCodeAndName(groupCode string, studentName string) ([]models.UserKeyboardView, error) {
+func (r *UserRepo) FindStudent(fullName string) ([]models.UserShort, error) {
+	query := `
+	SELECT u.id, u.full_name
+	FROM users u
+	WHERE u.full_name ILIKE '%' || $1 || '%'
+  	AND u.is_student = TRUE
+  	AND EXISTS (
+      SELECT 1
+      FROM user_positions up
+      WHERE up.user_id = u.id
+        AND up.status = 'active'
+    )
+	ORDER BY u.full_name ASC LIMIT 10;
+	`
+	rows, err := r.db.Query(query, fullName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var students []models.UserShort
+	for rows.Next() {
+		var student models.UserShort
+		err := rows.Scan(
+			&student.UserID,
+			&student.FullName,
+		)
+		if err != nil {
+			return nil, err
+		}
+		students = append(students, student)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return students, nil
+}
+
+func (r *UserRepo) FindByGroupCodeAndName(groupCode string, studentName string) ([]models.UserShort, error) {
 	query := `
 	SELECT u.id, u.full_name
 	FROM users u
@@ -164,9 +204,9 @@ func (r *UserRepo) FindByGroupCodeAndName(groupCode string, studentName string) 
 	}
 	defer rows.Close()
 
-	var students []models.UserKeyboardView
+	var students []models.UserShort
 	for rows.Next() {
-		var student models.UserKeyboardView
+		var student models.UserShort
 		err := rows.Scan(
 			&student.UserID,
 			&student.FullName,
